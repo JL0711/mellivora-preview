@@ -13,22 +13,26 @@ const mobile = matchMedia('(max-width:1260px)');
 const set = (item, open) => { item.classList.toggle('open', open); $('.caret', item).setAttribute('aria-expanded', open); };
 const closeAll = except => items.forEach(i => i !== except && set(i, false));
 let timer;
+const burger = $('.burger'), menuName = burger.getAttribute('aria-label');
+const menu = open => { bar.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); burger.setAttribute('aria-label', open ? L('Close menu') : menuName); };
 items.forEach(item => {
-  item.addEventListener('mouseenter', () => { if (mobile.matches) return; clearTimeout(timer); closeAll(item); set(item, true); });
-  item.addEventListener('mouseleave', () => { if (!mobile.matches) timer = setTimeout(() => set(item, false), 180); });
-  $('.caret', item).addEventListener('click', () => { const open = !item.classList.contains('open'); closeAll(item); set(item, open); });
-  $('.mega', item).addEventListener('click', e => { if (e.target.closest('a')) { set(item, false); bar.classList.remove('open'); } });
+  // a click on the arrow right after hovering opened the panel keeps it open instead of closing it again
+  item.addEventListener('mouseenter', () => { if (mobile.matches) return; clearTimeout(timer); closeAll(item); if (!item.classList.contains('open')) item.dataset.hover = '1'; set(item, true); });
+  item.addEventListener('mouseleave', () => { if (!mobile.matches) { delete item.dataset.hover; timer = setTimeout(() => set(item, false), 180); } });
+  $('.caret', item).addEventListener('click', () => {
+    const open = !item.classList.contains('open') || item.dataset.hover === '1';
+    delete item.dataset.hover; closeAll(item); set(item, open);
+  });
+  $('.mega', item).addEventListener('click', e => { if (e.target.closest('a')) { set(item, false); menu(false); } });
 });
-$('.burger').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', bar.classList.toggle('open')));
-addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); bar.classList.remove('open'); } });
+burger.addEventListener('click', () => menu(!bar.classList.contains('open')));
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); if (bar.classList.contains('open')) menu(false); } });
 
 /* ---- entrance on scroll ---- */
 const seen = new IntersectionObserver(entries => entries.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
 }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
 $$('.reveal, .panel').forEach(el => seen.observe(el));
-const headBox = $('.head');
-if (headBox) setTimeout(() => headBox.classList.add('in'), 60);
 
 /* ---- background films play only while on screen ---- */
 const loops = new IntersectionObserver(entries => entries.forEach(e => {

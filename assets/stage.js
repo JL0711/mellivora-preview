@@ -251,7 +251,7 @@
     var time = clock ? X(g, 14 + w + 2, 32.5, '', {size: 12.5, font: 'mono', fill: C.amber2}) : null;
     var draw = function (T) {
       dot.setAttribute('opacity', (T % 1.2) < 0.75 ? 1 : 0.25);
-      if (time) { var sec = from[2] + Math.floor(T); say(time, [from[0], from[1] + Math.floor(sec / 60), sec % 60].map(function (n) { return n < 10 ? '0' + n : '' + n; }).join(':')); }
+      if (time) { var sec = from[2] + Math.floor(T), min = from[1] + Math.floor(sec / 60); say(time, [from[0] + Math.floor(min / 60), min % 60, sec % 60].map(function (n) { return n < 10 ? '0' + n : '' + n; }).join(':')); }
     };
     draw.show = function (on) { alpha(g, on ? 1 : 0); };
     return draw;
@@ -263,7 +263,7 @@
   /* ---- labels over the 3D clips -------------------------------------------------------
      The pictures are rendered videos (tools/render3d). Each clip comes with a list that says,
      frame by frame, where people and things are on a 960 x 540 picture; only text is drawn here. */
-  var CLIP_NAMES = ['perimeter', 'entrance', 'deter', 'vehicle', 'evidence', 'patrol', 'analytics', 'inventory'];
+  var CLIP_NAMES = ['perimeter', 'entrance', 'deter', 'vehicle', 'evidence', 'patrol', 'analytics', 'inventory', 'aerial', 'smoking', 'speed', 'activity', 'tarp', 'ppe', 'access', 'dock'];
   var OVER = {};
 
   /* a bracket that follows one tracked box */
@@ -295,6 +295,59 @@
     return g;
   }
   function heading(g, text) { X(g, 18, 28, text, {size: 11.5, fill: C.amber, font: 'mono', weight: 700}); }
+
+  /* text broken into lines that fit, in any language */
+  function broken(text, o) {
+    var words = tr(text), cjk = /[㐀-鿿]/.test(words), list = cjk ? words.match(/[0-9A-Za-z.,%:]+|[^0-9A-Za-z]/g) : words.split(' '), lines = [''];
+    list.forEach(function (w) {
+      var now = lines[lines.length - 1], next = now && !cjk ? now + ' ' + w : now + w;
+      /* a line never starts with a closing mark */
+      if (now && wide(next, o.size, o.font, o.weight) > o.width && !/^[，。；：、！？）”,.;:!?)]$/.test(w)) lines.push(w.trim()); else lines[lines.length - 1] = next;
+    });
+    return lines;
+  }
+  /* running text; returns how many lines it took */
+  function para(g, x, y, text, o) {
+    var lines = broken(text, o);
+    lines.forEach(function (l, i) { X(g, x, y + i * (o.line || o.size * 1.4), '', o).textContent = l; });
+    return lines.length;
+  }
+  /* running text that appears letter by letter: call it with 0..1 */
+  function typed(g, x, y, text, o) {
+    var lines = broken(text, o), total = lines.join('').length;
+    var nodes = lines.map(function (l, i) { return X(g, x, y + i * (o.line || o.size * 1.4), '', o); });
+    return function (k) {
+      var left = Math.round(total * clamp(k));
+      lines.forEach(function (l, i) { var part = l.slice(0, Math.max(0, left)); if (nodes[i].textContent !== part) nodes[i].textContent = part; left -= l.length; });
+    };
+  }
+
+  /* the phone of the person in charge: it rises from the lower edge and shows one alert */
+  function phone(parent, x, who, title, body, tag) {
+    var w = 244, g = el('g', {}, parent), shell = el('g', {}, g), inner = el('g', {}, g), ink = '#131314', lines, y = 104;
+    R(inner, 14, 70, w - 28, 0, '#f4f4f6', 16, {'class': 'sheet'});
+    var sheet = inner.firstChild;
+    R(inner, 26, 82, 24, 24, C.amber, 7); X(inner, 38, 100, tag ? 'i' : '!', {size: 17, weight: 800, anchor: 'middle', fill: ink});
+    X(inner, 58, 98, tag || 'SITE ALERT', {size: 10.5, font: 'mono', weight: 700, fill: '#5c5d63'});
+    X(inner, w - 27, 98, 'now', {size: 11, anchor: 'end', fill: '#7b7c82'});
+    y = 126;
+    lines = para(inner, 26, y, title, {size: 15, weight: 700, font: 'disp', fill: ink, width: w - 52, line: 19});
+    y += lines * 19 + 1;
+    lines = para(inner, 26, y, body, {size: 12.5, fill: '#37383c', width: w - 52, line: 17});
+    y += lines * 17;
+    sheet.setAttribute('height', y - 70);
+    var tall = y + 18;
+    R(shell, 0, 0, w, tall + 60, '#060607', 32, {stroke: '#85878d', 'stroke-width': 2.2});
+    R(shell, 7, 7, w - 14, tall + 60, lg([[0, '#2c2d31'], [1, '#141517']]), 26);
+    R(shell, w / 2 - 32, 16, 64, 15, '#000', 8);
+    X(shell, w / 2, 56, who, {size: 11, font: 'mono', weight: 700, anchor: 'middle', fill: C.amber2});
+    alpha(g, 0);
+    return function (a, since) {
+      alpha(g, a > 0 ? 1 : 0);
+      var ring = since > 0 && since < 0.9 ? Math.sin(since * 70) * 2.6 * (1 - since / 0.9) : 0;
+      place(g, x + ring, lerp(552, 540 - tall, a));
+    };
+  }
 
   OVER.perimeter = function (world, S, D, ui) {
     var who = follow(world, 'person', 'PERSON', C.amber);
@@ -452,33 +505,448 @@
   };
 
   OVER.analytics = function (world, S, D, ui) {
-    var rate = [0.62, 0.5, 0.24];
-    var stations = [1, 2, 3].map(function (n) { return {box: follow(world, 's' + n, '', C.cyan, 16), tag: floating(world, 164, '', C.cyan, 28)}; });
-    var bench = card(ui.br, 576, 462, 366, 'Station 3 is below the benchmark', 'Worth a look: workflow, stock or equipment', C.amber);
+    var N = ui.narrow;
+    var stations = [1, 2, 3].map(function (n) { return {box: follow(world, 's' + n, '', C.cyan, 6), tag: floating(world, 164, '', C.cyan)}; });
+    var tick = hud(ui.tl, 'CAM 06 · PACKING LINE', '10:31:20');
+    var goal = pill(ui.tr, 736, 14, 210, 'BENCHMARK: 110 BOXES / H', C.dim);
+    /* how long each part of one box takes */
+    var cycle = panel(ui.bl, N ? 12 : 24, 372, 296, 148, C.line);
+    heading(cycle, 'STATION 1 · SECONDS PER BOX');
+    var parts = [['Fold the carton', 6], ['Fill', 14], ['Close and tape', 9]].map(function (r, k) {
+      var t = X(cycle, 18, 58 + k * 26, r[0], {size: 13}); R(cycle, 132, 48 + k * 26, 92, 10, C.line, 5);
+      var b = R(cycle, 132, 48 + k * 26, r[1] / 16 * 92, 10, C.white, 5);
+      X(cycle, 278, 58 + k * 26, r[1] + ' s', {size: 13, anchor: 'end', font: 'mono'});
+      return {t: t, b: b};
+    });
+    X(cycle, 18, 135, 'Average: 29 s', {size: 12.5, fill: C.dim}); X(cycle, 278, 135, 'SAMPLE VALUES', {size: 10, anchor: 'end', fill: C.dim, font: 'mono'});
+    var call = phone(ui.bl, N ? 14 : 26, 'SHIFT SUPERVISOR', 'Packing station 3 is falling behind', '62 boxes an hour against a benchmark of 110. It has run out of cartons.');
+    var dash = panel(ui.bl, N ? 12 : 24, 346, N ? 420 : 452, 174, C.amber), bw = N ? 226 : 258;
+    heading(dash, 'BOXES PER HOUR · SAMPLE VALUES');
+    var rows = [['Station 1', 124], ['Station 2', 121], ['Station 3', 62]].map(function (r, k) {
+      var y = 60 + k * 32;
+      X(dash, 18, y, r[0], {size: 13.5}); R(dash, 112, y - 11, bw, 13, C.line, 6);
+      return {v: r[1], b: R(dash, 112, y - 11, 0.1, 13, C.white, 6), t: X(dash, 112 + bw + 52, y, '', {size: 14, anchor: 'end', font: 'mono', weight: 700})};
+    });
+    var bx = 112 + bw * 110 / 140;
+    L(dash, bx, 42, bx, 132, C.amber, 2, {'stroke-dasharray': '5 5'});
+    X(dash, bx, 152, 'benchmark', {size: 11.5, anchor: 'middle', fill: C.amber, font: 'mono'});
+    var ok = X(dash, 18, 152, 'Cartons restocked', {size: 12.5, fill: C.dim});
+    return function (T, f) {
+      var p = (f && f.p) || {}, n = (f && f.n) || {}, low = T >= S[2] - 0.2 && T < S[2] + 3.6;
+      stations.forEach(function (s, k) {
+        var id = 's' + (k + 1), slow = k === 2 && low, dim = (T > S[1] + 0.4 && T < S[2] && k > 0) || (T > S[2] + 0.4 && T < S[3] && k < 2);
+        s.box(f, undefined, slow ? C.amber : C.cyan, dim ? 0 : slow ? 1 : 0.7);
+        s.tag(p[id], dim ? 0 : ease(T, 0.4 + k * 0.2, 0.9 + k * 0.2), slow ? 'STATION 3 · BELOW BENCHMARK' : 'STATION ' + (k + 1) + ' · ' + (n[id] || 0) + ' BOXES', slow ? C.amber : C.cyan);
+      });
+      goal.show(1);
+      alpha(cycle, ease(T, S[1] + 0.9, S[1] + 1.3) * (1 - ease(T, S[2] - 0.1, S[2] + 0.3)));
+      parts.forEach(function (r, k) { var on = n.phase === k; r.b.setAttribute('fill', on ? C.amber : '#8b8d93'); r.t.setAttribute('fill', on ? C.amber2 : C.white); });
+      call(ease(T, S[2] + 1.0, S[2] + 1.45) * (1 - ease(T, S[3] - 0.1, S[3] + 0.3)), T - S[2] - 1.3);
+      alpha(dash, ease(T, S[3] + 0.4, S[3] + 0.9));
+      rows.forEach(function (r, k) {
+        var v = k === 2 ? lerp(62, 98, ease(T, S[3] + 2.0, S[3] + 3.4)) : r.v, grow = ease(T, S[3] + 0.6 + k * 0.15, S[3] + 1.5 + k * 0.15);
+        r.b.setAttribute('width', Math.max(0.1, bw * v / 140 * grow)); r.b.setAttribute('fill', v < 110 ? C.amber : C.white); r.t.textContent = Math.round(v * grow);
+      });
+      alpha(ok, ease(T, S[3] + 1.9, S[3] + 2.3));
+      tick(T);
+    };
+  };
+
+  OVER.aerial = function (world, S, D, ui) {
     var hall = follow(world, 'building', 'BUILDING', C.amber);
     var cars = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function (i) { return follow(world, 'car' + i, i === 5 ? 'CARS · 9' : '', C.cyan); });
     var truck = follow(world, 'truck', 'TRUCK', C.amber);
     var walkers = [follow(world, 'w1', 'PERSON', C.green), follow(world, 'w2', 'PERSON', C.green)];
-    var dash = panel(ui.bl, 24, 358, 380, 164, C.amber);
-    heading(dash, 'DASHBOARD · SAMPLE VALUES');
-    var bars = [['Station 1', 0.9, C.green], ['Station 2', 0.74, C.green], ['Station 3', 0.36, C.amber], ['Vehicles on site', 0.62, C.cyan]].map(function (r, k) {
-      X(dash, 18, 56 + k * 29, r[0], {size: 13}); R(dash, 146, 46 + k * 29, 214, 11, C.line, 5);
-      return {r: R(dash, 146, 46 + k * 29, 0.1, 11, r[2], 5), v: r[1]};
+    var dash = panel(ui.bl, ui.narrow ? 12 : 24, 372, 300, 148, C.amber);
+    heading(dash, 'ON SITE NOW · SAMPLE VALUES');
+    var rows = [['Cars', 9], ['Trucks', 1], ['People', 2]].map(function (r, k) {
+      X(dash, 18, 60 + k * 32, r[0], {size: 14.5});
+      return {v: r[1], t: X(dash, 282, 61 + k * 32, '', {size: 20, anchor: 'end', font: 'mono', weight: 700})};
     });
-    var tick = hud(ui.tl, 'AI ANALYTICS · ILLUSTRATION');
+    var tick = hud(ui.tl, 'DRONE VIEW · ILLUSTRATION');
     return function (T, f) {
-      var p = (f && f.p) || {}, cafe = !!f && f.v === 'cafe';
-      stations.forEach(function (s, k) {
-        var n = Math.min(8, Math.floor(Math.min(T, S[2]) * rate[k] * 1.9) + 1);
-        var tone = k === 2 && T >= S[1] ? C.amber : C.cyan;
-        s.box(f, undefined, tone, k === 2 && T >= S[1] ? 1 : 0.55);
-        s.tag(cafe ? p['s' + (k + 1)] : null, ease(T, 0.4 + k * 0.2, 0.9 + k * 0.2), 'STATION ' + (k + 1) + ' · ' + n + (n === 1 ? ' CUP' : ' CUPS'), tone);
-      });
-      bench(cafe ? ease(T, S[1], S[1] + 0.6) : 0);
       hall(f); cars.forEach(function (c) { c(f); }); truck(f); walkers.forEach(function (w) { w(f); });
-      alpha(dash, ease(T, S[3], S[3] + 0.5));
-      bars.forEach(function (b, i) { b.r.setAttribute('width', Math.max(0.1, 214 * b.v * ease(T, S[3] + 0.3 + i * 0.15, S[3] + 1.4 + i * 0.15))); });
+      alpha(dash, ease(T, S[2], S[2] + 0.5));
+      rows.forEach(function (r, k) { r.t.textContent = Math.round(r.v * ease(T, S[2] + 0.3 + k * 0.2, S[2] + 1.2 + k * 0.2)); });
       tick(T);
+    };
+  };
+
+  OVER.smoking = function (world, S, D, ui) {
+    var N = ui.narrow;
+    var a = follow(world, 'a', 'PERSON A', C.amber), b = follow(world, 'b', 'PERSON B', C.cyan);
+    var cig = follow(world, 'cig', 'CIGARETTE', C.red), cup = follow(world, 'cup', 'CUP', C.cyan);
+    var talk = speech(world, ['This is a no-smoking area.', 'Please put it out now.'], 240);
+    var tick = hud(ui.tl, 'CAM 07 · YARD', '21:06:12');
+    var status = pill(ui.tr, 736, 14, 210, 'MONITORING', C.dim);
+    var check = panel(ui.br, 694, 336, 248, 184, C.line);
+    heading(check, 'AI CHECK · PERSON A');
+    var marks = ['Cigarette in hand', 'Glowing tip', 'Smoke', 'Hand to mouth, repeated'].map(function (t, k) {
+      var g = G(check, 18, 56 + k * 25); X(g, 24, 0, t, {size: 13.5});
+      P(g, 'M1 -5L6 0L14 -10', 'none', {stroke: C.red, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'});
+      return g;
+    });
+    var verdict = X(check, 18, 168, 'Smoking: confirmed', {size: 14.5, weight: 700, fill: C.red, font: 'disp'});
+    var call = phone(ui.br, 694, 'SITE MANAGER', 'Smoking detected in the yard', 'Person A, 21:06, next to stored goods. The speaker warning is playing now.');
+    var out = card(ui.br, 642, 462, 300, 'Cigarette put out', 'Confirmed by the camera at 21:06:24', C.green);
+
+    /* the report: verdict, findings per person, pictures from the clip */
+    var rw = N ? 552 : 800, rh = N ? 396 : 430, rep = panel(N ? ui.bl : ui.w, N ? 12 : 80, N ? 136 : 62, rw, rh, C.amber);
+    rep.firstChild.setAttribute('fill', 'rgba(17,18,18,.97)');
+    X(rep, 24, 36, 'SMOKING DETECTION REPORT', {size: 13, fill: C.amber, font: 'mono', weight: 700});
+    X(rep, rw - 24, 36, N ? 'SAMPLE' : 'CAM 07 · YARD · SAMPLE', {size: 11, fill: C.dim, font: 'mono', anchor: 'end'});
+    X(rep, 24, 74, '1 of 2 people was smoking', {size: N ? 22 : 25, weight: 700, font: 'disp'});
+    L(rep, 24, 92, rw - 24, 92, C.line, 1.4);
+    var tw = N ? 262 : 366, c1 = 24 + tw * 0.62, c2 = 24 + tw * 0.89, ty = 120;
+    X(rep, 24, ty, 'FINDING', {size: 10.5, fill: C.dim, font: 'mono'}); X(rep, c1, ty, 'PERSON A', {size: 10.5, fill: C.dim, font: 'mono', anchor: 'middle'}); X(rep, c2, ty, 'PERSON B', {size: 10.5, fill: C.dim, font: 'mono', anchor: 'middle'});
+    [['Cigarette', 1, 0], ['Glowing tip', 1, 0], ['Smoke', 1, 0], ['Hand to mouth', 1, 0], ['Drink cup', 0, 1]].forEach(function (r, k) {
+      var y = ty + 34 + k * 33;
+      L(rep, 24, y - 21, 24 + tw, y - 21, '#2a2b2e', 1.2);
+      X(rep, 24, y, r[0], {size: 13.5});
+      [[c1, r[1]], [c2, r[2]]].forEach(function (m, i) {
+        if (m[1]) P(rep, 'M' + (m[0] - 7) + ' ' + (y - 5) + 'l5 5l9 -11', 'none', {stroke: i ? C.cyan : C.red, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'});
+        else L(rep, m[0] - 5, y - 5, m[0] + 5, y - 5, '#55565b', 2);
+      });
+    });
+    var ry = ty + 34 + 5 * 33;
+    L(rep, 24, ry - 21, 24 + tw, ry - 21, C.amber, 1.6);
+    X(rep, 24, ry + 3, 'Result', {size: 13.5, weight: 700}); X(rep, c1, ry + 3, 'SMOKING', {size: 11.5, fill: C.red, font: 'mono', weight: 700, anchor: 'middle'}); X(rep, c2, ry + 3, 'NO', {size: 11.5, font: 'mono', weight: 700, anchor: 'middle'});
+    var ix = 24 + tw + (N ? 14 : 28), gap = N ? 8 : 14, iw = (rw - 24 - ix - gap) / 2, ih = Math.round(iw * 0.62);
+    var shots = [['smoke-1', '21:06:14', C.red], ['smoke-2', '21:06:16', C.red], ['smoke-3', '21:06:16', C.cyan], ['smoke-4', '21:06:24', C.white]].map(function (q, k) {
+      var x = ix + (k % 2) * (iw + gap), y = 110 + Math.floor(k / 2) * (ih + gap + 18), g = G(rep, x, y);
+      picture3d(g, q[0], 0, 0, iw, ih, {preserveAspectRatio: 'xMidYMid slice'});
+      R(g, 0, 0, iw, ih, 'none', 4, {stroke: C.line, 'stroke-width': 1.4});
+      X(g, 2, ih + 15, q[1], {size: 11, font: 'mono', fill: q[2]});
+      X(g, iw, ih + 15, ['Lights up', 'Inhales', 'Only a cup', 'Put out'][k], {size: 11.5, anchor: 'end', fill: C.dim});
+      return g;
+    });
+    L(rep, 24, rh - 48, rw - 24, rh - 48, C.line, 1.4);
+    X(rep, 24, rh - 20, N ? 'Speaker and manager: 21:06:19' : 'Speaker warning and manager alert: 21:06:19 · put out after 5 seconds', {size: N ? 12 : 13, fill: C.white});
+
+    return function (T, f) {
+      var tone = T >= S[3] + 1.4 ? C.green : T >= S[2] ? C.red : C.amber;
+      a(f, T >= S[2] && T < S[3] + 1.4 ? 'PERSON A · SMOKING' : 'PERSON A', tone); b(f, 'PERSON B');
+      cig(f); cup(f, 'CUP · NOT SMOKING');
+      status.set(T >= S[3] + 1.4 ? 'RESOLVED' : T >= S[2] + 0.2 ? 'VOICE WARNING' : T >= S[1] + 2.4 ? 'SMOKING DETECTED' : T >= S[1] + 0.8 ? 'CHECKING' : 'MONITORING',
+                 T >= S[3] + 1.4 ? C.green : T >= S[1] + 2.4 ? C.red : T >= S[1] + 0.8 ? C.amber : C.dim);
+      alpha(check, ease(T, S[1] + 0.8, S[1] + 1.2) * (1 - ease(T, S[2] - 0.1, S[2])));
+      marks.forEach(function (m, k) { m.setAttribute('opacity', T >= S[1] + 1.2 + k * 0.4 ? 1 : 0.16); });
+      alpha(verdict, ease(T, S[1] + 2.6, S[1] + 2.9));
+      var on = T >= S[2] && T < S[3];
+      talk(on ? ease(T, S[2] + 0.3, S[2] + 0.6) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[2] + 0.9, S[2] + 1.35) : 0, T - S[2] - 1.2);
+      out(ease(T, S[3] + 1.5, S[3] + 2.0) * (1 - ease(T, S[4] - 0.1, S[4] + 0.2)));
+      alpha(rep, ease(T, S[4] + 0.2, S[4] + 0.7));
+      shots.forEach(function (g, k) { alpha(g, ease(T, S[4] + 0.6 + k * 0.25, S[4] + 0.9 + k * 0.25)); });
+      tick(T);
+    };
+  };
+
+  OVER.speed = function (world, S, D, ui) {
+    var N = ui.narrow, cutA = S[3] + 2.6;
+    var one = follow(world, 'f1', 'FORKLIFT 1', C.cyan), two = follow(world, 'f2', 'FORKLIFT 2', C.cyan), foot = follow(world, 'w', 'PERSON', C.cyan);
+    var runner = follow(world, 'r', 'RUNNING', C.red), auto = follow(world, 'car', 'CAR', C.red);
+    var talk = speech(world, ['Forklift 2, please slow down.', 'The limit here is 5 mph.'], 240);
+    var aisle = G(ui.tl), road = G(ui.tl), tickA = hud(aisle, 'CAM 08 · MAIN AISLE', '14:20:05'), tickB = hud(road, 'CAM 09 · SITE ROAD', '14:20:05');
+    var status = pill(ui.tr, 736, 14, 210, 'SPEED CHECK', C.dim);
+    /* the big reading */
+    var dial = panel(ui.bl, N ? 12 : 24, 384, 240, 136, C.line);
+    var dialT = X(dial, 18, 28, 'FORKLIFT 2', {size: 11.5, fill: C.amber, font: 'mono', weight: 700});
+    var big = X(dial, 18, 88, '', {size: 54, weight: 700, font: 'disp'}), unit = X(dial, 128, 88, 'mph', {size: 18, fill: C.dim});
+    R(dial, 18, 106, 204, 10, C.line, 5);
+    var fill = R(dial, 18, 106, 0.1, 10, C.white, 5), tick5 = L(dial, 86, 100, 86, 122, C.amber, 2.4);
+    var lim = X(dial, 222, 28, 'LIMIT 5', {size: 11.5, fill: C.dim, font: 'mono', anchor: 'end'});
+    var call = phone(ui.br, 694, 'SITE MANAGER', 'Forklift 2 is speeding', '9.5 mph in the main aisle, where the limit is 5. The speaker warning is playing now.');
+    var run = card(ui.br, 602, 462, 340, 'Running in a vehicle aisle', 'Speaker: “Please walk.” · manager notified', C.red);
+    var out = card(ui.br, 602, 462, 340, 'Car over the site limit', 'Speaker: “Slow down.” · manager notified', C.red);
+    var log = panel(N ? ui.bl : ui.w, N ? 12 : 190, N ? 336 : 330, N ? 552 : 580, 188, C.amber), lw = N ? 552 : 580;
+    heading(log, 'SPEED LOG · SAMPLE DATA');
+    var rows = [['14:20:12', 'Forklift 2', '9.5 mph', 5], ['14:20:16', 'Person running', '7.5 mph', '–'], ['14:20:19', 'Car', '21 mph', 10]].map(function (r, k) {
+      var g = G(log, 0, 64 + k * 42);
+      L(g, 18, -24, lw - 18, -24, '#2a2b2e', 1.2);
+      X(g, 18, 2, r[0], {size: 13, font: 'mono', fill: C.dim}); X(g, 112, 2, r[1], {size: 15, weight: 600});
+      X(g, 268, 2, r[2], {size: 15, weight: 700, font: 'mono', fill: C.red});
+      X(g, lw - 18, 2, ['Warned, slowed down', 'Warned, now walking', 'Warned, slowed down'][k], {size: 13, anchor: 'end'});
+      return g;
+    });
+    return function (T, f) {
+      var n = (f && f.n) || {}, yard = !!f && f.v === 'yard', fast = T < S[3] && n.f2 > 5.4;
+      one(f, 'FORKLIFT 1 · ' + (n.f1 || 0).toFixed(1) + ' MPH', C.cyan);
+      two(f, 'FORKLIFT 2 · ' + (n.f2 || 0).toFixed(1) + ' MPH', fast ? C.red : C.cyan);
+      foot(f, 'PERSON · ' + (n.w || 0).toFixed(1) + ' MPH');
+      runner(f, 'RUNNING · ' + (n.r || 0).toFixed(1) + ' MPH');
+      auto(f, 'CAR · ' + Math.round(n.car || 0) + ' MPH', n.car > 10 ? C.red : C.cyan);
+      var warn = (T >= S[2] + 0.3 && T < S[3]) || (T >= S[3] + 0.8 && T < S[4]);
+      status.set(T >= S[4] ? 'SPEED OK' : T >= S[2] + 2.2 && T < S[3] ? 'SLOWED DOWN' : warn ? 'VOICE WARNING' : T >= S[1] + 1 ? 'TOO FAST' : 'SPEED CHECK', T >= S[4] || (T >= S[2] + 2.2 && T < S[3]) ? C.green : T >= S[1] + 1 ? C.red : C.dim);
+      var show = T >= S[1] + 0.6 && T < S[3];
+      alpha(dial, show ? ease(T, S[1] + 0.6, S[1] + 1) * (1 - (N ? ease(T, S[2] + 0.6, S[2] + 0.9) : ease(T, S[3] - 0.3, S[3]))) : 0);
+      if (show) {
+        var v = n.f2 || 0, text = v.toFixed(1), tone = v > 5.4 ? C.red : C.white;
+        big.textContent = text; big.setAttribute('fill', tone); unit.setAttribute('x', 30 + wide(text, 54, 'disp', 700));
+        fill.setAttribute('width', Math.min(204, 204 * v / 15).toFixed(1)); fill.setAttribute('fill', tone);
+      }
+      var on = T >= S[2] && T < S[3];
+      talk(on ? ease(T, S[2] + 0.35, S[2] + 0.65) * (1 - ease(T, S[3] - 0.6, S[3] - 0.3)) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[2] + 0.9, S[2] + 1.35) : 0, T - S[2] - 1.2);
+      run(T >= S[3] && T < cutA ? ease(T, S[3] + 0.8, S[3] + 1.2) : 0);
+      out(T >= cutA && T < S[4] ? ease(T, cutA + 0.9, cutA + 1.3) : 0);
+      alpha(log, ease(T, S[4] + 0.3, S[4] + 0.8));
+      rows.forEach(function (g, k) { alpha(g, ease(T, S[4] + 0.7 + k * 0.35, S[4] + 1.0 + k * 0.35)); });
+      alpha(aisle, yard ? 0 : 1); alpha(road, yard ? 1 : 0);
+      tickA(T); tickB(T);
+    };
+  };
+
+  OVER.activity = function (world, S, D, ui) {
+    var N = ui.narrow;
+    var work = [['p1', 'PICKING'], ['p2', ''], ['lift', 'FORKLIFT'], ['cart', 'MOVING GOODS'], ['lead', 'CHECKING STOCK']].map(function (w) { return follow(world, w[0], w[1], C.cyan); });
+    var fall = follow(world, 'fall', 'PERSON DOWN', C.red);
+    var talk = speech(world, ['Attention, please stop work.', 'Help is on the way.'], 240);
+    var tick = hud(ui.tl, 'CAM 10 · WAREHOUSE FLOOR', '09:41:02');
+    var status = pill(ui.tr, 736, 14, 210, 'MONITORING', C.dim);
+    /* the scene in words */
+    var said = 'Five people on the floor. Two are picking orders at the racks, one is pushing a cart with cartons, one is checking stock on a tablet, and one is driving a forklift with a pallet.';
+    var pw = N ? 552 : 800, type = {size: N ? 14.5 : 16, width: pw - 36, line: N ? 21 : 23}, ph = 50 + broken(said, type).length * type.line;
+    var tell = panel(N ? ui.bl : ui.w, N ? 12 : 80, 522 - ph, pw, ph, C.line);
+    heading(tell, 'AI DESCRIPTION');
+    X(tell, pw - 18, 28, 'CONFIDENCE: HIGH', {size: 11, fill: C.dim, font: 'mono', anchor: 'end'});
+    var words = typed(tell, 18, 58, said, type);
+    var call = phone(ui.br, 694, 'SHIFT SUPERVISOR', 'Person down on the floor', 'Someone slipped next to a cart, near the staging lanes, and has not got up.');
+    /* the event wall */
+    var ww = N ? 552 : 860, wh = N ? 384 : 452, wall = panel(N ? ui.bl : ui.w, N ? 12 : 50, N ? 148 : 56, ww, wh, C.amber);
+    wall.firstChild.setAttribute('fill', 'rgba(17,18,18,.97)');
+    R(wall, 18, 16, ww - 36, 36, '#0c0c0d', 18, {stroke: C.amber, 'stroke-width': 1.3});
+    O(wall, 38, 33, 6, 'none', {stroke: C.amber, 'stroke-width': 2}); L(wall, 43, 38, 47, 42, C.amber, 2);
+    var query = X(wall, 60, 39, '', {size: 15}), hits = X(wall, ww - 36, 39, '2 events found', {size: 12.5, anchor: 'end', fill: C.amber2});
+    var gap = N ? 10 : 16, cw = (ww - 36 - gap * 2) / 3, ih = Math.round(cw * 0.5), ch = ih + (N ? 50 : 44);
+    var events = [['floor-1', '09:41:02', 'Two people picking orders at the racks'], ['floor-2', '09:41:03', 'A person checking stock on a tablet'], ['floor-3', '09:41:06', 'A forklift carrying a pallet'],
+      ['floor-4', '09:41:08', 'A person pushing a cart with cartons'], ['floor-5', '09:41:11', 'A person fell next to a cart'], ['floor-6', '09:41:16', 'A colleague helping the person who fell']].map(function (e, k) {
+      var g = G(wall, 18 + (k % 3) * (cw + gap), 66 + Math.floor(k / 3) * (ch + gap)), hot = k > 3;
+      R(g, 0, 0, cw, ch, '#222325', 7);
+      picture3d(g, e[0], 0, 0, cw, ih, {preserveAspectRatio: 'xMidYMid slice'});
+      R(g, 6, 6, wide(e[1], 10.5, 'mono') + 12, 18, 'rgba(8,8,8,.78)', 4); X(g, 12, 19, e[1], {size: 10.5, font: 'mono', fill: k === 4 ? C.red : C.white});
+      para(g, 9, ih + (N ? 17 : 20), e[2], {size: N ? 11.5 : 13, width: cw - 18, line: N ? 15 : 17});
+      var ring = R(g, 0, 0, cw, ch, 'none', 7, {stroke: k === 4 ? C.red : C.amber, 'stroke-width': 2.4, opacity: 0});
+      return {g: g, ring: ring, hot: hot};
+    });
+    return function (T, f) {
+      work.forEach(function (w, k) { w(f, k === 4 && T >= S[3] ? 'HELPING' : undefined); });
+      fall(f);
+      status.set(T >= S[3] + 2.4 ? 'HELP ON SITE' : T >= S[3] + 0.2 ? 'VOICE ALERT' : T >= S[2] + 1.1 ? 'FALL DETECTED' : 'MONITORING', T >= S[3] + 2.4 ? C.green : T >= S[2] + 1.1 ? C.red : C.dim);
+      alpha(tell, ease(T, S[1] - 0.1, S[1] + 0.3) * (1 - ease(T, S[2] + 0.2, S[2] + 0.5)));
+      words(lin(T, S[1] + 0.2, S[1] + 2.9));
+      var on = T >= S[3] && T < S[4];
+      talk(on ? ease(T, S[3] + 0.3, S[3] + 0.6) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[3] + 0.8, S[3] + 1.25) : 0, T - S[3] - 1.1);
+      alpha(wall, ease(T, S[4] + 0.2, S[4] + 0.6));
+      var ask = tr('fall'), n = Math.round(ask.length * lin(T, S[4] + 1.4, S[4] + 2.1)), found = T >= S[4] + 2.3;
+      query.textContent = ask.slice(0, n) + (T % 0.8 < 0.45 ? '|' : '');
+      alpha(hits, found ? 1 : 0);
+      events.forEach(function (e, k) { alpha(e.g, ease(T, S[4] + 0.4 + k * 0.1, S[4] + 0.7 + k * 0.1) * (found && !e.hot ? 0.25 : 1)); e.ring.setAttribute('opacity', found && e.hot ? 1 : 0); });
+      tick(T);
+    };
+  };
+
+  OVER.tarp = function (world, S, D, ui) {
+    var N = ui.narrow;
+    var stacks = [1, 2, 3, 4].map(function (k) { return follow(world, 's' + k, 'COVERED', C.cyan); });
+    var gap = follow(world, 'gap', 'EXPOSED GOODS', C.red, 0, true);
+    var talk = speech(world, ['Stack 3 is not fully covered.', 'Please cover it now.'], 240);
+    var tick = hud(ui.tl, 'CAM 11 · OUTDOOR STORAGE', '16:05:10');
+    var status = pill(ui.tr, 736, 14, 210, 'CHECKING COVERS', C.dim);
+    var dial = panel(ui.bl, N ? 12 : 24, 384, 240, 136, C.line);
+    X(dial, 18, 28, 'STACK 3', {size: 11.5, fill: C.amber, font: 'mono', weight: 700});
+    var big = X(dial, 18, 88, '', {size: 54, weight: 700, font: 'disp'}), unit = X(dial, 150, 88, 'covered', {size: 17, fill: C.dim});
+    R(dial, 18, 106, 204, 10, C.line, 5);
+    var fill = R(dial, 18, 106, 204, 10, C.white, 5);
+    var call = phone(ui.br, 694, 'YARD SUPERVISOR', 'Stack 3 is not fully covered', 'The sheet has come loose and goods are exposed. A reminder is playing in the yard.');
+    var done = card(ui.br, 602, 462, 340, 'All four stacks are covered', 'Stack 3 closed and checked again', C.amber);
+    return function (T, f) {
+      var open = (f && f.n && f.n.open) || 0, bad = open > 0.25;
+      stacks.forEach(function (s, k) { s(f, k === 2 && bad ? 'NOT FULLY COVERED' : 'COVERED', k === 2 && bad ? C.red : C.cyan, k === 2 && T >= S[1] + 1.4 && T < S[2] ? 0 : 1); });
+      gap(f);
+      status.set(T >= S[3] + 3.6 ? 'ALL COVERED' : T >= S[2] + 0.3 ? 'REMINDER SENT' : T >= S[1] + 1.3 ? 'COVER OPEN' : 'CHECKING COVERS', T >= S[3] + 3.6 ? C.green : T >= S[1] + 1.3 ? C.red : C.dim);
+      var left = Math.round(100 - 24 * open), tone = left < 97 ? C.red : C.white, show = (T >= S[1] + 0.6 && T < S[2]) || (T >= S[3] + 1.2 && T < S[3] + 4);
+      alpha(dial, T < S[2] ? ease(T, S[1] + 0.6, S[1] + 1) : T >= S[3] ? ease(T, S[3] + 0.6, S[3] + 1) * (1 - ease(T, S[3] + 3.4, S[3] + 3.8)) : 0);
+      if (show || T >= S[1]) { big.textContent = left + '%'; big.setAttribute('fill', tone); unit.setAttribute('x', 30 + wide(left + '%', 54, 'disp', 700)); fill.setAttribute('width', (204 * left / 100).toFixed(1)); fill.setAttribute('fill', tone); }
+      var on = T >= S[2] && T < S[3];
+      talk(on ? ease(T, S[2] + 0.35, S[2] + 0.65) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[2] + 0.9, S[2] + 1.35) : 0, T - S[2] - 1.2);
+      done(ease(T, S[3] + 4.0, S[3] + 4.4));
+      tick(T);
+    };
+  };
+
+  OVER.ppe = function (world, S, D, ui) {
+    var N = ui.narrow, on4 = S[3] + 2.05;
+    var a = follow(world, 'a', 'FULL GEAR', C.cyan), c = follow(world, 'c', 'FULL GEAR', C.cyan), b = follow(world, 'b', 'CHECKING', C.amber);
+    var hat = follow(world, 'hat', 'NO HELMET', C.red), vest = follow(world, 'vest', 'NO VEST', C.red, 0, true);
+    var talk = speech(world, ['Please put on a helmet and a vest', 'before you go in.'], 270);
+    var tick = hud(ui.tl, 'CAM 12 · WORK AREA ENTRANCE', '07:58:20');
+    var status = pill(ui.tr, 736, 14, 210, 'GEAR CHECK', C.dim);
+    var call = phone(ui.br, 694, 'SAFETY SUPERVISOR', 'Helmet and vest missing', 'One person at the work area entrance. A voice reminder is playing now.');
+    var ready = card(ui.br, 642, 462, 300, 'Helmet on, vest on', 'Cleared for the work area', C.amber);
+    /* the day in numbers */
+    var rw = N ? 552 : 640, rep = panel(N ? ui.bl : ui.w, N ? 12 : 160, N ? 332 : 336, rw, 188, C.amber), bx = N ? 232 : 264, bw = rw - bx - 24;
+    heading(rep, 'SAFETY GEAR TODAY · SAMPLE DATA');
+    X(rep, 18, 102, '97%', {size: 56, weight: 700, font: 'disp'});
+    X(rep, 18, 130, 'wore full gear', {size: 14, fill: C.dim});
+    X(rep, 18, 160, '6 reminders, 6 corrected', {size: 13});
+    var bars = [['Packing line', 99], ['Storage aisles', 97], ['Loading dock', 94]].map(function (r, k) {
+      var y = 70 + k * 40;
+      X(rep, bx, y, r[0], {size: 13.5}); X(rep, bx + bw, y, r[1] + '%', {size: 13.5, anchor: 'end', font: 'mono', weight: 700});
+      R(rep, bx, y + 9, bw, 7, C.line, 3.5);
+      return {node: R(rep, bx, y + 9, 0.1, 7, k === 2 ? C.amber : C.white, 3.5), to: r[1]};
+    });
+    return function (T, f) {
+      var late = T >= S[4], missing = T >= 2.5;
+      a(f, 'FULL GEAR'); c(f, 'FULL GEAR');
+      b(f, late ? 'FULL GEAR' : missing ? 'GEAR MISSING' : 'CHECKING', late ? C.cyan : missing ? C.red : C.amber);
+      var ok = T >= S[3];
+      hat(f, ok ? 'HELMET ON' : 'NO HELMET', ok ? C.cyan : C.red); vest(f, ok ? 'VEST ON' : 'NO VEST', ok ? C.cyan : C.red);
+      status.set(T >= on4 + 0.4 ? 'READY TO WORK' : T >= S[2] + 0.2 ? 'VOICE REMINDER' : missing ? 'GEAR MISSING' : 'GEAR CHECK', T >= on4 + 0.4 ? C.green : missing ? C.red : C.dim);
+      var on = T >= S[2] && T < S[3];
+      talk(on ? ease(T, S[2] + 0.35, S[2] + 0.65) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[2] + 0.9, S[2] + 1.35) : 0, T - S[2] - 1.2);
+      ready(T < S[4] ? ease(T, on4 + 0.5, on4 + 0.9) : 0);
+      alpha(rep, ease(T, S[4] + 0.6, S[4] + 1.0));
+      bars.forEach(function (r, k) { r.node.setAttribute('width', Math.max(0.1, bw * r.to / 100 * ease(T, S[4] + 1.0 + k * 0.2, S[4] + 1.9 + k * 0.2)).toFixed(1)); });
+      tick(T);
+    };
+  };
+
+  /* how someone opened the door, as a small sign */
+  function way(p, kind, x, y, tone) {
+    var g = G(p, x, y), line = {stroke: tone, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'};
+    if (kind === 'face') {
+      P(g, 'M0 6V0H6M16 0H22V6M22 16V22H16M6 22H0V16', 'none', line);
+      O(g, 8, 9, 1.4, tone); O(g, 14, 9, 1.4, tone); P(g, 'M7 14Q11 18 15 14', 'none', line);
+    } else if (kind === 'card') { R(g, 0, 3, 22, 16, 'none', 3, line); L(g, 1, 9, 21, 9, tone, 2.4); L(g, 4, 14, 9, 14, tone, 1.8); }
+    else if (kind === 'code') { for (var k = 0; k < 9; k++) O(g, 4 + (k % 3) * 7, 4 + Math.floor(k / 3) * 7, 2, tone); }
+    else if (kind === 'exit') { O(g, 11, 11, 10, 'none', line); O(g, 11, 11, 4.4, tone); }
+    else P(g, 'M4 4L18 18M18 4L4 18', 'none', line);
+    return g;
+  }
+
+  OVER.access = function (world, S, D, ui) {
+    var N = ui.narrow;
+    /* the points the reader compares */
+    var mesh = G(world), PTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], JOIN = [[0, 1], [0, 2], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5], [6, 0], [7, 1], [8, 6], [9, 7], [10, 8], [11, 9], [10, 11], [6, 5], [7, 5]];
+    var lines = JOIN.map(function () { return L(mesh, 0, 0, 0, 0, C.amber2, 1, {opacity: 0.65}); }), dots = PTS.map(function () { return O(mesh, 0, 0, 2.6, C.amber); });
+    var face = follow(world, 'face', 'CHECKING', C.amber), e1 = follow(world, 'e1', 'EMPLOYEE 014', C.cyan), u = follow(world, 'u', 'UNKNOWN', C.red), e2 = follow(world, 'e2', 'EMPLOYEE 022', C.cyan), e3 = follow(world, 'e3', 'EMPLOYEE 031', C.cyan);
+    var talk = speech(world, ['This door is for staff only.', 'Please go to reception.'], 240);
+    var tick = hud(ui.tl, 'CAM 13 · STAFF ENTRANCE', '07:52:04');
+    var status = pill(ui.tr, 736, 14, 210, 'DOOR LOCKED', C.dim);
+    var ok = card(ui.br, 602, 462, 340, 'Employee 014 is in', 'Face recognized · clocked in at 07:52', C.amber);
+    var call = phone(ui.br, 694, 'SITE MANAGER', 'Unknown person at the staff entrance', 'The face is not on the staff list. The door stayed locked.');
+    /* recent unlocks */
+    var list = panel(ui.br, 634, 252, 308, 268, C.amber);
+    heading(list, 'RECENT UNLOCKS · SAMPLE DATA');
+    var rows = [['face', 'Employee 031', 'Face', '07:55', S[3] + 2.95], ['card', 'Employee 022', 'Access card', '07:55', S[3] + 0.75], ['no', 'Unknown person', 'Door stayed locked', '07:53', 0], ['face', 'Employee 014', 'Face', '07:52', 0], ['code', 'Employee 009', 'Keypad code', '07:48', 0], ['exit', 'Employee 003', 'Exit button', '07:45', 0]].map(function (r) {
+      var g = G(list), tone = r[0] === 'no' ? C.red : C.white, glow = R(g, 8, 2, 292, 38, 'rgba(242,141,12,.2)', 6);
+      way(g, r[0], 22, 10, r[0] === 'no' ? C.red : C.amber);
+      X(g, 60, 18, r[1], {size: 13.5, weight: 700, fill: tone}); X(g, 60, 34, r[2], {size: 11.5, fill: C.dim}); X(g, 290, 26, r[3], {size: 13, font: 'mono', anchor: 'end', fill: tone});
+      return {g: g, glow: glow, at: r[4]};
+    });
+    /* attendance and how busy the door is */
+    var rw = N ? 552 : 800, lw = N ? 262 : 356, sheet = panel(N ? ui.bl : ui.w, N ? 12 : 80, 264, rw, 256, C.amber), cx = lw + (N ? 18 : 30), cw = rw - cx - 18;
+    sheet.firstChild.setAttribute('fill', 'rgba(17,18,18,.97)');
+    heading(sheet, 'ATTENDANCE TODAY · SAMPLE DATA');
+    L(sheet, lw + (N ? 2 : 8), 20, lw + (N ? 2 : 8), 236, C.line, 1);
+    var staff = [['Employee 014', '07:52', 'On time'], ['Employee 022', '07:55', 'On time'], ['Employee 031', '07:55', 'On time'], ['Employee 027', '08:11', 'Late'], ['Employee 019', '—', 'Not in yet']].map(function (r, k) {
+      var g = G(sheet, 0, 44 + k * 40), tone = k === 3 ? C.amber : k === 4 ? C.dim : C.white;
+      if (k) L(g, 18, 0, lw - 12, 0, C.line, 1);
+      X(g, 18, 25, r[0], {size: 13.5, weight: 700, fill: k === 4 ? C.dim : C.white}); X(g, N ? 128 : 170, 25, r[1], {size: 13, font: 'mono', fill: tone}); X(g, lw - 12, 25, r[2], {size: 13, fill: tone, anchor: 'end'});
+      return g;
+    });
+    X(sheet, cx, 28, 'UNLOCK ACTIVITY', {size: 11.5, fill: C.amber, font: 'mono', weight: 700});
+    var chips = ['1D', '1W', '1M', '3M'].map(function (c, k) {
+      var x = rw - 18 - (4 - k) * 31, b = R(sheet, x, 14, 28, 20, 'none', 5), t = X(sheet, x + 14, 28, c, {size: 11, font: 'mono', weight: 700, anchor: 'middle', fill: C.dim});
+      return {b: b, t: t};
+    });
+    var base = 222, high = 150;
+    var graphs = [{v: [3, 14, 22, 6, 4, 3, 12, 10, 4, 3, 5, 16, 9], l: {0: '06:00', 6: '12:00', 12: '18:00'}}, {v: [112, 118, 109, 121, 104, 22, 8], l: {0: 'Mon', 1: 'Tue', 2: 'Wed', 3: 'Thu', 4: 'Fri', 5: 'Sat', 6: 'Sun'}}].map(function (o) {
+      var g = G(sheet), top = Math.max.apply(null, o.v), step = cw / o.v.length;
+      var bars = o.v.map(function (v, k) {
+        var w = Math.min(step * 0.62, 30), x = cx + step * (k + 0.5);
+        if (o.l[k]) X(g, x, base + 18, o.l[k], {size: 10.5, fill: C.dim, font: 'mono', anchor: 'middle'});
+        return {r: R(g, x - w / 2, base, w, 0.1, v === top ? C.amber : '#c9ccd2', 2), h: high * v / top};
+      });
+      return {g: g, bars: bars};
+    });
+    L(sheet, cx, base, rw - 18, base, C.line, 1);
+    return function (T, f) {
+      var read = f && f.v === 'reader' ? ease(T, 2.3, 2.7) : 0;
+      alpha(mesh, read);
+      if (read) {
+        var at = function (k) { return (f.p && f.p['k' + k]) || [0, 0]; };
+        dots.forEach(function (d, k) { var q = at(k); d.setAttribute('cx', q[0]); d.setAttribute('cy', q[1]); });
+        lines.forEach(function (l, k) { var a = at(JOIN[k][0]), b = at(JOIN[k][1]); l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); });
+      }
+      var match = T >= S[1] - 0.55;
+      face(f, match ? 'EMPLOYEE 014' : 'CHECKING', match ? C.cyan : C.amber);
+      e1(f, T >= S[1] ? 'EMPLOYEE 014' : 'PERSON', C.cyan); u(f); e2(f); e3(f);
+      var open = (T >= S[1] + 0.5 && T < S[2]) || (T >= S[3] + 0.9 && T < S[4] + 2), refuse = T >= S[2] + 1.2 && T < S[3], scan = (T >= 1.5 && T < S[1]) || (T >= S[2] + 0.5 && T < S[2] + 1.2);
+      status.set(open ? 'DOOR OPEN' : refuse ? 'ACCESS DENIED' : scan ? 'CHECKING FACE' : 'DOOR LOCKED', open ? C.green : refuse ? C.red : scan ? C.amber : C.dim);
+      ok(T < S[2] ? ease(T, S[1] + 0.8, S[1] + 1.2) : 0);
+      var on = T >= S[2] && T < S[3];
+      talk(on ? ease(T, S[2] + 1.4, S[2] + 1.7) : 0, f && f.p && f.p.horn, 'left');
+      call(on ? ease(T, S[2] + 1.6, S[2] + 2.0) : 0, T - S[2] - 1.8);
+      alpha(list, ease(T, S[3] + 0.2, S[3] + 0.6) * (1 - ease(T, S[4] - 0.1, S[4] + 0.2)));
+      var rank = 0;
+      rows.forEach(function (r) {
+        var a = r.at ? ease(T, r.at, r.at + 0.4) : 1;
+        place(r.g, 0, 44 + 42 * rank); alpha(r.g, a * (1 - clamp((rank - 4) * 2)));
+        r.glow.setAttribute('opacity', r.at ? (1 - ease(T, r.at + 1.2, r.at + 2)).toFixed(2) : 0);
+        rank += a;
+      });
+      alpha(sheet, ease(T, S[4] + 0.2, S[4] + 0.6));
+      staff.forEach(function (g, k) { alpha(g, ease(T, S[4] + 0.5 + k * 0.12, S[4] + 0.8 + k * 0.12)); });
+      var week = ease(T, S[4] + 2.2, S[4] + 2.6);
+      chips.forEach(function (c, k) { var hot = k === (week > 0.5 ? 1 : 0); c.b.setAttribute('fill', hot ? C.amber : '#26272a'); c.t.setAttribute('fill', hot ? '#131314' : C.dim); });
+      graphs.forEach(function (o, n) {
+        var a = n ? week : 1 - week, from = S[4] + (n ? 2.3 : 0.7);
+        alpha(o.g, a);
+        o.bars.forEach(function (b, k) { var h = Math.max(0.1, b.h * ease(T, from + k * 0.04, from + 0.6 + k * 0.04)); b.r.setAttribute('height', h.toFixed(1)); b.r.setAttribute('y', (base - h).toFixed(1)); });
+      });
+      tick(T + (T < S[2] ? 0 : T < S[3] ? 60 : T < S[4] ? 180 : 2280));
+    };
+  };
+
+  OVER.dock = function (world, S, D, ui) {
+    var N = ui.narrow, IDS = [21, 22, 23, 24, 25, 26], in4 = S[4] - 0.7;
+    var tiles = IDS.map(function (n) { return follow(world, 'd' + n, 'DOCK ' + n + ' · IN USE', C.cyan, 3, true); });
+    var truck = follow(world, 'truck', 'TRUCK · ARRIVED', C.cyan), bay = follow(world, 'bay', 'DOCK 24 · FREE', C.amber);
+    var talk = speech(world, ['Dock 24 is free.', 'Please back in.'], 190);
+    var wall = G(ui.tl), yard = G(ui.tl);
+    var tick = hud(wall, 'CAM 21–26 · LOADING DOCKS', '14:20:06'), tick2 = hud(yard, 'CAM 20 · TRUCK YARD', '14:20:06');
+    var status = pill(ui.tr, 736, 14, 210, 'WATCHING 6 DOCKS', C.dim);
+    var call = phone(ui.br, 694, 'TRUCK DRIVER', 'Go to Dock 24', 'It is free now. Follow the sign and back in.', 'SITE MESSAGE');
+    var board = panel(ui.br, 690, 244, 252, 276, C.amber);
+    heading(board, 'DOCK STATUS · SAMPLE');
+    ['Unloading', 'Loading', 'Unloading', 'Free', 'Loading', 'Unloading'].forEach(function (w, k) {
+      var y = 44 + k * 37, free = k === 3;
+      R(board, 10, y + 2, 232, 33, free ? C.amber : '#222325', 6);
+      X(board, 22, y + 24, String(IDS[k]), {size: 15, weight: 700, font: 'mono', fill: free ? '#131314' : C.white}); X(board, 230, y + 24, w, {size: 14, anchor: 'end', weight: free ? 700 : 400, fill: free ? '#131314' : C.dim});
+    });
+    var done = card(ui.br, 602, 462, 340, 'Dock 24 is now in use', 'The next free dock goes to the next truck', C.amber);
+    return function (T, f) {
+      var room = T < S[2] || T >= S[4], seen = T >= 2.4;
+      tiles.forEach(function (d, k) {
+        var free = k === 3 && T < S[2] && seen, near = T >= S[1] + 0.6 && T < S[2];
+        d(f, 'DOCK ' + IDS[k] + (free ? ' · FREE' : T < 2.4 ? '' : ' · IN USE'), free || (k === 3 && T >= S[4]) ? C.amber : C.cyan, near && k !== 3 ? 0 : 1);
+      });
+      alpha(wall, room ? 1 : 0); alpha(yard, room ? 0 : 1);
+      var docked = T >= in4;
+      truck(f, T < S[2] + 2 ? 'TRUCK · ARRIVED' : docked ? 'DOCKED' : 'TRUCK → DOCK 24', docked || T >= S[2] + 2 ? C.amber : C.cyan);
+      bay(f);
+      status.set(T >= S[4] ? 'BOARD UPDATED' : docked ? 'DOCKED' : T >= S[3] ? 'BACKING IN' : T >= S[2] + 1.6 ? 'DRIVER NOTIFIED' : T >= S[2] ? 'TRUCK ARRIVED' : seen ? 'DOCK 24 IS FREE' : 'WATCHING 6 DOCKS', docked ? C.green : seen ? C.amber : C.dim);
+      alpha(board, ease(T, S[1] + 0.9, S[1] + 1.3) * (1 - ease(T, S[2] - 0.15, S[2])));
+      var on = T >= S[2] && T < S[3];
+      call(on ? ease(T, S[2] + 1.5, S[2] + 1.95) : 0, T - S[2] - 1.8);
+      talk(on ? ease(T, S[2] + 2.0, S[2] + 2.3) : 0, f && f.p && f.p.horn, 'above');
+      done(ease(T, S[4] + 0.9, S[4] + 1.3));
+      tick(T); tick2(T);
     };
   };
 
@@ -722,7 +1190,7 @@
   var SHOTS = {
     search: function (S) { return [[0, 480, 270, 1, 480, 270, 1], [S[1] + 1, 505, 268, 1.07, 480, 270, 1], [S[2] + 0.2, 480, 255, 1.1, 480, 270, 1], [S[3], 480, 270, 1.03, 480, 270, 1]]; },
     decision: function (S) { return [[0, 480, 270, 1, 290, 280, 1], [S[1], 480, 266, 1.02, 707, 220, 1.42], [S[2] + 0.7, 482, 262, 1.04, 707, 225, 1.42], [S[3], 480, 270, 1, 707, 313, 1.42]]; },
-    failover: function (S) { return [[0, 480, 270, 1, 480, 270, 0.82], [S[1], 480, 215, 1.05, 480, 200, 1.45], [S[2], 480, 290, 1.05, 480, 290, 0.82], [S[3], 505, 320, 1.05, 660, 270, 1.1], [S[4] + 0.8, 480, 270, 1, 480, 270, 0.82]]; }
+    failover: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 215, 1.05, 480, 200, 1.45], [S[2], 480, 290, 1.05, 480, 290, 0.74], [S[3], 505, 320, 1.05, 660, 270, 1.1], [S[4] + 0.8, 480, 270, 1, 480, 270, 0.74]]; }
   };
   /* where the camera is at time T; it eases into each new shot */
   function shotAt(list, T, narrow) {
@@ -767,6 +1235,11 @@
     var W = 960, world = null, ui = null, shade2 = null, shots = null;
     var caption = root.querySelector('.story-caption'), fullBtn = root.querySelector('.story-full');
     var video = null, clip = null, track = null, shown = -1;
+    /* a sideways row of tabs fades at its right edge while more tabs are hidden there */
+    var rows = tabs.map(function (t) { return t.parentNode; }).filter(function (r, k, all) { return all.indexOf(r) === k; });
+    function hint() { rows.forEach(function (r) { r.classList.toggle('more', r.scrollWidth - r.clientWidth - r.scrollLeft > 4); r.classList.toggle('less', r.scrollLeft > 4); }); }
+    rows.forEach(function (r) { r.addEventListener('scroll', hint, {passive: true}); });
+    window.addEventListener('resize', hint);
 
     /* the video sits under the drawing; it is muted and inline so phones let it play by itself */
     function makeVideo() {
@@ -864,7 +1337,8 @@
       infos.forEach(function (x, k) { x.hidden = k !== at; });
       tabs.forEach(function (t, k) { t.setAttribute('aria-selected', k === at ? 'true' : 'false'); });
       /* keep the chosen tab in view in the sideways list, without moving the page */
-      if (tabs[at]) tabs[at].parentNode.scrollLeft = Math.max(0, tabs[at].offsetLeft - tabs[0].offsetLeft - 24);
+      if (tabs[at]) { var row = tabs[at].parentNode; row.scrollLeft = Math.max(0, tabs[at].offsetLeft - row.firstElementChild.offsetLeft - 24); }
+      hint();
       items = Array.prototype.slice.call(info.querySelectorAll('.story-steps li'));
       S = []; D = 0;
       items.forEach(function (li) { S.push(D); D += parseFloat(li.getAttribute('data-dur')); });

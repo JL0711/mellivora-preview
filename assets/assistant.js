@@ -9,14 +9,14 @@
       overview: L('Honey Badger covers AI video monitoring, perimeter alerts, access control and license plate recognition, thermal alerts, voice warnings, and patrol robots and drones.', 'Honey Badger 做 AI 视频监控、周界预警、门禁和车牌识别、热成像预警、语音警示，以及巡逻机器人和无人机。', 'Honey Badger abarca videovigilancia con IA, alertas de perímetro, control de acceso y reconocimiento de placas, alertas térmicas, avisos de voz, y robots y drones de rondín.') },
     operations: { name: 'Wolvy', page: 'wolvy.html', label: L('Operations (Wolvy)', '运营（Wolvy）', 'Operaciones (Wolvy)'),
       overview: L('Wolvy covers process automation, KPI dashboards, decision support, inventory tracking, stacking safety, EHS and consulting.', 'Wolvy 做流程自动化、运营看板、决策支持、库存追踪、堆放安全、安全生产和方案咨询。', 'Wolvy abarca automatización de procesos, tableros de KPI, apoyo a decisiones, rastreo de inventario, seguridad de estibas, EHS y consultoría.') },
-    it: { name: 'IT Infrastructure', page: 'it-infrastructure.html', label: L('IT Infrastructure', 'IT 基础设施', 'Infraestructura de TI'),
+    it: { name: 'IT Infrastructure', page: 'it-infrastructure.html', label: L('IT Infrastructure', 'IT Infrastructure', 'IT Infrastructure'),
       overview: L('We plan LANs, 10G fiber, CAT6 and Wi-Fi, MDF / IDF rooms, edge gateways and firewalls, cross-border links, high availability and day-to-day IT support.', '我们规划局域网、万兆光纤、CAT6 和 Wi-Fi、MDF / IDF 机房、边缘网关和防火墙、跨境连接、高可用，并提供日常 IT 支持。', 'Planeamos redes LAN, fibra 10G, CAT6 y Wi-Fi, cuartos MDF / IDF, gateways de borde y firewalls, enlaces transfronterizos, alta disponibilidad y soporte de TI diario.') },
   };
   const INDUSTRY = {
     warehouse: { label: L('Warehousing & Logistics', '仓储物流', 'Almacenaje y logística'), re: /warehous|logistic|3pl|distribution|仓|物流|almac[eé]n|bodega|log[ií]stic|distribuci[oó]n/i },
     manufacturing: { label: L('Manufacturing & Industrial', '制造与工业', 'Manufactura e industria'), re: /manufactur|factory|industrial|plant|工厂|制造|车间|f[aá]brica|manufactura|planta/i },
     commercial: { label: L('Commercial & Residential', '商业与住宅', 'Comercial y residencial'), re: /commercial|residential|office|retail|\bstores?\b|apartment|\bhome|商业|住宅|办公|店|公寓|小区|comercial|residencial|oficina|tienda|departamento|apartamento|\bcasa\b/i },
-    education: { label: L('Education & Institutions', '教育与机构', 'Educación e instituciones'), re: /school|education|campus|college|university|institution|学校|校园|机构|教育|escuela|colegio|universidad|educaci[oó]n|instituci[oó]n/i },
+    education: { label: L('Education & Institutions', '教育与公共机构', 'Educación e instituciones'), re: /school|education|campus|college|university|institution|学校|校园|机构|教育|escuela|colegio|universidad|educaci[oó]n|instituci[oó]n/i },
   };
   const SIZE = {
     s: L('Under 10,000 sq ft', '1,000 平米以下', 'Menos de 10,000 pies²'), m: L('10,000–50,000 sq ft', '1,000–5,000 平米', '10,000–50,000 pies²'),
@@ -25,7 +25,7 @@
   const NEEDS = {
     security: { robot: [L('Security robots', '安防机器人', 'Robots de seguridad'), /robot|patrol|机器人|巡逻|rond[ií]n|patrulla/i], thermal: [L('Thermal alerts', '热成像预警', 'Alertas térmicas'), /thermal|\bheat\b|temperature|\bfire(?!wall)|热成像|温度|火灾|火警|火情|t[eé]rmic|temperatura|incendio/i],
       voice: [L('Voice warnings', '语音警示', 'Avisos de voz'), /voice|speaker|warning|喇叭|语音|广播|\bvoz\b|altavoz|bocina/i], alarms: [L('Alarm sensors', '报警传感器', 'Sensores de alarma'), /alarm|sensor|panic|报警|传感|alarma|p[aá]nico/i] },
-    operations: { stacking: [L('Stacking & rack safety', '堆放与货架安全', 'Estibas y racks'), /stack|rack safety|堆|货架|estiba|apilad|estanter/i], dashboard: [L('KPI dashboard', '运营看板', 'Tablero de KPI'), /dashboard|kpi|performance|看板|绩效|报表|tablero|indicador|desempe[ñn]o|reportes?\b/i],
+    operations: { stacking: [L('Stacking & rack safety', '堆放与货架安全', 'Apilamiento y racks'), /stack|rack safety|堆|货架|estiba|apilad|estanter/i], dashboard: [L('KPI dashboard', '运营看板', 'Tablero de KPI'), /dashboard|kpi|performance|看板|绩效|报表|tablero|indicador|desempe[ñn]o|reportes?\b/i],
       inventory: [L('Inventory tracking', '库存追踪', 'Rastreo de inventario'), /inventory|stock|库存|inventario|existencias/i], quickbooks: [L('QuickBooks sync', 'QuickBooks 对接', 'Conexión con QuickBooks'), /quickbooks|accounting|财务|记账|contabilidad/i],
       permissions: [L('Staff & permissions', '员工与权限', 'Empleados y permisos'), /permission|employee|role|权限|员工管理|permisos|gesti[oó]n de empleados/i], automation: [L('Automation & robotics', '自动化与机器人', 'Automatización y robótica'), /automat|robot|自动化|机器人|automatiz|rob[oó]tic/i] },
     it: { cabling: [L('Cabling', '布线', 'Cableado'), /cabl|cat ?6|fiber|布线|光纤|网线|fibra/i], wifi: [L('Wi-Fi', '无线网络', 'Wi-Fi'), /wi-?fi|wireless|无线|inal[aá]mbric/i], rooms: [L('MDF / IDF room', 'MDF / IDF 机房', 'Cuarto MDF / IDF'), /mdf|idf|server room|机房|机柜|(cuarto|sala) de servidores/i],
@@ -43,28 +43,43 @@
       'We support secure, reliable cross-border connectivity for sites that work with teams abroad.', '我们支持安全稳定的跨境连接，方便和海外团队协作。', 'Apoyamos una conectividad transfronteriza segura y confiable para sitios que trabajan con equipos en el extranjero.'),
     topic(/\bmdf\b|\bidf\b|server room|机房|机柜|(cuarto|sala) de (servidores|comunicaciones)/i, 'it', 'it-infrastructure.html#server-rooms',
       'We plan and build out MDF / IDF rooms: racks, power, cooling and tidy cabling.', '我们规划和搭建 MDF / IDF 机房：机柜、供电、散热和整齐的布线。', 'Planeamos y montamos cuartos MDF / IDF: racks, energía, enfriamiento y cableado ordenado.'),
+    // the scenarios added on 12-08: each answer points at its animation
+    topic(/smoking|cigar|\bvap(e|ing)\b|抽烟|吸烟|香烟|烟头|fumar|fumando|cigarr/i, 'security', 'honey-badger.html#scene-smoking',
+      'The camera spots someone smoking in a no-smoking area. The speaker responds at once, the manager gets an alert, and the event is logged with a snapshot.', '摄像头发现有人在禁烟区抽烟，现场喇叭立即提醒，管理者同时收到通知，事件连同截图一起存档。', 'La cámara detecta a alguien fumando en una zona prohibida. El altavoz responde al instante, el responsable recibe una alerta y el evento queda registrado con una imagen.'),
+    topic(/speed|too fast|forklift|\bmph\b|超速|车速|限速|叉车|开太快|velocidad|demasiado r[aá]pido|montacargas/i, 'security', 'honey-badger.html#scene-speed',
+      'Cameras measure how fast forklifts, people and cars are moving. Anyone over the limit hears the speaker right away, and the manager is told.', '摄像头测量叉车、人员和外来车辆的速度。一旦超速，现场喇叭马上警告，同时通知管理者。', 'Las cámaras miden la velocidad de montacargas, personas y autos. Quien pase el límite escucha el altavoz de inmediato, y se avisa al responsable.'),
+    topic(/attendance|clock.?in|time ?clock|face.{0,12}(door|unlock|entry)|unlock|考勤|打卡|刷脸|人脸门禁|开门记录|asistencia|fichar|checador|reloj checador/i, 'security', 'honey-badger.html#scene-access',
+      'Staff open the door with a face, a card or a code. Every entry is logged, unknown faces stay locked out and the manager is told, and the arrival times become the attendance sheet.', '员工刷脸、刷卡或输密码开门，每次开门都有记录；陌生人门不开并通知管理者；到岗时间自动汇总成考勤表。', 'El personal abre con el rostro, una tarjeta o un código. Cada entrada se registra, los rostros desconocidos se quedan afuera y se avisa al responsable, y las horas de llegada forman la hoja de asistencia.'),
+    topic(/helmet|hard ?hat|safety vest|hi.?vis|\bppe\b|safety gear|安全帽|背心|反光衣|劳保|casco|chaleco|equipo de (protecci|seguridad)/i, 'operations', 'wolvy.html#scene-ppe',
+      'Cameras check helmets and safety vests at the edge of the work area. Anyone missing one hears a reminder on the spot, and the supervisor is told.', '摄像头在作业区入口检查安全帽和安全背心，缺哪样当场语音提醒，并通知安全主管。', 'Las cámaras revisan casco y chaleco a la entrada del área de trabajo. A quien le falte algo se le avisa en el momento, y se informa al supervisor.'),
+    topic(/tarp|tarpaulin|\bcovers?\b.{0,12}goods|goods.{0,12}cover|防水布|篷布|苫布|雨布|盖好|\blonas?\b/i, 'operations', 'wolvy.html#scene-tarp',
+      'Cameras check that goods stored outside are fully covered. If a sheet comes loose, the yard speaker and the supervisor are told before the rain gets in.', '摄像头检查室外货物有没有被防水布盖严；布一松开，现场喇叭和主管同时收到提醒，赶在下雨之前处理。', 'Las cámaras revisan que la mercancía al aire libre esté bien cubierta. Si una lona se suelta, se avisa por el altavoz y al supervisor antes de que entre la lluvia.'),
+    topic(/\bdocks?\b|loading bay|truck driver|which door|月台|装卸口|卸货口|卡车司机|调度|\bandenes\b|\band[eé]n\b|conductor/i, 'operations', 'wolvy.html#scene-dock',
+      'The cameras at every dock come together on one screen. When a dock is free, the next driver gets the number by phone, and the yard sign and speaker say the same.', '所有月台的摄像头画面汇总到一块屏幕，哪个月台空出来，下一位司机手机上就收到月台号，场内显示屏和喇叭同步提示。', 'Las cámaras de todos los andenes se reúnen en una pantalla. Cuando uno queda libre, el siguiente conductor recibe el número en su teléfono, y el letrero y el altavoz del patio dicen lo mismo.'),
+    topic(/\bfell\b|\bfall(s|en)?\b|slipp|person down|man down|what.{0,12}(doing|happening)|摔倒|跌倒|倒地|人员行为|在干什么|ca[ií]da|se cay[oó]|qu[eé] (est[aá]n )?haciendo/i, 'operations', 'wolvy.html#scene-activity',
+      'The camera sees people and AI describes what they are doing. If someone falls, the speaker responds and the shift supervisor is alerted, and every event can be searched later.', '摄像头看到人，AI 说明他们在做什么；有人摔倒，现场喇叭提醒并通知当班主管，所有事件之后都能搜索。', 'La cámara ve a las personas y la IA describe lo que hacen. Si alguien cae, el altavoz responde y se alerta al supervisor del turno, y cada evento se puede buscar después.'),
     topic(/evidence|footage|recording|playback|search.*video|damage|vandal|取证|录像|回放|证据|破坏|evidencia|grabaci[oó]n|grabaciones|da[ñn]o|vandal/i, 'security', 'honey-badger.html#scene-evidence',
       'Events are marked on the timeline, so you can find the moment and export a clip. The animation walks through it.', '事件会标在时间轴上，可以直接找到那一刻并导出片段。页面上的动画一步步演示。', 'Los eventos quedan marcados en la línea de tiempo para encontrar el momento y exportar el video. La animación lo muestra paso a paso.'),
     topic(/\bfac(e|es|ial)\b|(search|find|look ?up).*plate|plate.*(search|history|look ?up)|人脸|以图搜|车牌.{0,4}(检索|查询|搜索)|(查|搜).{0,4}车牌|rostros?|facial|(busc|b[uú]squeda).{0,14}placas?|placas?.{0,14}(busc|b[uú]squeda|historial)/i, 'security', 'honey-badger.html#scene-search',
       'Faces and license plates are organized so you can search them and jump straight to the footage. Use it with proper notice and permission.', '人脸和车牌整理成可检索的记录，点一下就跳到对应录像。使用时要做好告知并取得许可。', 'Rostros y placas se organizan para buscarlos y saltar directo a la grabación. Debe usarse con los avisos y permisos correspondientes.'),
     topic(/\bdeter|warn (them |him |her )?off|voice warning|talk.?down|siren|speaker|lights? and sound|驱离|喊话|喊停|语音|声光|广播|disua|ahuyent|aviso de voz|altavoz|sirena|bocina/i, 'security', 'honey-badger.html#scene-deter',
-      'When AI raises an alert, a guard can speak through the site speaker and switch on alarm and lights. The animation shows the sequence.', 'AI 报警后，值班人员可以用现场喇叭喊话，并打开警报和灯光。页面上的动画演示整个过程。', 'Cuando la IA lanza una alerta, un guardia puede hablar por el altavoz del sitio y encender alarma y luces. La animación muestra la secuencia.'),
+      'When AI raises an alert, a guard can speak through the site speaker and switch on alarm and lights. The animation shows the sequence.', 'AI 报警后，值守人员可以用现场喇叭喊话，并打开警报和灯光。页面上的动画演示整个过程。', 'Cuando la IA lanza una alerta, un guardia puede hablar por el altavoz del sitio y encender alarma y luces. La animación muestra la secuencia.'),
     topic(/perimeter|fence|intru|trespass|climb|周界|围墙|围栏|翻越|翻墙|翻爬|入侵|闯入|per[ií]metro|\b(la|una) cerca\b(?! de)|\bbarda|\breja|intrus|saltar(se)? la/i, 'security', 'honey-badger.html#scene-perimeter',
-      'The camera watches the boundary after dark, detects a person, follows and zooms in, and alerts an operator.', '摄像头夜间盯住周界，发现人后跟随放大，并通知值班人员。', 'La cámara vigila el límite de noche, detecta a una persona, la sigue y acerca la imagen, y avisa a un operador.'),
+      'The camera watches the boundary after dark, detects a person, follows and zooms in, and alerts an operator.', '摄像头夜间盯住周界，发现人后跟随放大，并通知值守人员。', 'La cámara vigila el límite de noche, detecta a una persona, la sigue y acerca la imagen, y avisa a un operador.'),
     topic(/robotic arm|warehouse robot|handling robot|picking|\bagv\b|\bamr\b|搬运|分拣|仓储机器人|机械臂|brazo rob[oó]tico|robots? de almac[eé]n|surtido de pedidos/i, 'operations', 'wolvy.html#robotics',
-      'We look at where robotics and automation can take over repetitive handling work, and build around your process.', '看哪些重复的搬运和分拣可以交给机器人和自动化，再按你的流程做开发。', 'Vemos en qué tareas repetitivas de manejo pueden entrar la robótica y la automatización, y desarrollamos alrededor de su proceso.'),
+      'We look at where robotics and automation can take over repetitive handling work, and build around your process.', '看哪些重复的搬运和分拣可以交给机器人和自动化，再按您的流程做开发。', 'Vemos en qué tareas repetitivas de manejo pueden entrar la robótica y la automatización, y desarrollamos alrededor de su proceso.'),
     topic(/robot|drone|patrol|机器人|无人机|巡逻|dron|rond[ií]n|patrulla/i, 'security', 'honey-badger.html#scene-patrol',
       'Mobile patrols and AI detection help monitor the site and extend coverage beyond fixed cameras.', '移动巡逻加 AI 识别，覆盖固定摄像头看不到的地方。', 'Los rondines móviles y la detección con IA vigilan el sitio y amplían la cobertura más allá de las cámaras fijas.'),
     topic(/thermal|temperature|\bfire(?!wall)|overheat|\bheat\b|smoke|热成像|温度|测温|火灾|起火|着火|火情|火警|烟|t[eé]rmic|temperatura|incendio|\bfuego\b|\bhumo\b/i, 'security', 'honey-badger.html#thermal',
       'Thermal imaging monitors temperatures in hazardous-material storage and supports very early warning of fire risks in 3PL warehouses.', '热成像监测危险品库区温度，对第三方仓库的火情做极早期预警。', 'La imagen térmica vigila temperaturas en almacenes de materiales peligrosos y apoya la alerta muy temprana de incendio en bodegas 3PL.'),
-    topic(/(employee|staff|worker|workforce).*(analy|behavio|productiv|activity|work)|analytics|productivity|attendance|人员分析|员工.{0,6}(分析|工作|行为)|工作情况|工位|在岗|考勤|(empleados|personal|trabajadores).{0,18}(an[aá]lisis|conducta|productiv|trabajo)|an[aá]lisis.{0,14}(empleados|personal)|productividad|por estaci[oó]n/i, 'operations', 'wolvy.html#scene-analytics',
+    topic(/(employee|staff|worker|workforce).*(analy|behavio|productiv|activity|work)|analytics|productivity|人员分析|员工.{0,6}(分析|工作|行为)|工作情况|工位|在岗|(empleados|personal|trabajadores).{0,18}(an[aá]lisis|conducta|productiv|trabajo)|an[aá]lisis.{0,14}(empleados|personal)|productividad|por estaci[oó]n/i, 'operations', 'wolvy.html#scene-analytics',
       'AI can count work per station, compare it with a benchmark and show it on a dashboard. Tell staff about it before using it.', 'AI 可以按工位统计工作量、和基准对比，并在看板上显示。使用前要告知员工。', 'La IA puede contar el trabajo por estación, compararlo con una referencia y mostrarlo en un tablero. Avise al personal antes de usarlo.'),
     topic(/inventory|\bstock\b|cycle count|check.?out|盘点|库存|出入库|领用|inventario|existencias|conteo c[ií]clico/i, 'operations', 'wolvy.html#scene-inventory',
       'Every item has a record, check-out and check-in update the counts, and you can see who has what.', '每件物品都有记录，领用和归还自动更新数量，随时看得到东西在谁手里。', 'Cada artículo tiene registro, las salidas y devoluciones actualizan las cantidades y se ve quién tiene qué.'),
     topic(/decision|forecast|决策|预测|decisi[oó]n|decisiones|pron[oó]stico|predic/i, 'operations', 'wolvy.html#scene-decision',
-      'Signals are compared with your benchmarks, anomalies stand out, and you get a suggestion. The decision stays with you.', '各类数据和你的基准对比，异常会标出来并给出建议，决定权在你手里。', 'Las señales se comparan con sus referencias, las anomalías resaltan y usted recibe una sugerencia. La decisión sigue siendo suya.'),
+      'Signals are compared with your benchmarks, anomalies stand out, and you get a suggestion. The decision stays with you.', '各类数据和您的基准对比，异常会标出来并给出建议，决定权在您手里。', 'Las señales se comparan con sus referencias, las anomalías resaltan y usted recibe una sugerencia. La decisión sigue siendo suya.'),
     topic(/stack|\bracks?\b|\bshel(f|ves|ving)\b|collapse|leaning|堆|货架|坍塌|倒塌|estiba|apilad|estanter|derrumbe|colapso/i, 'operations', 'wolvy.html#stacking-safety',
-      'AI vision helps detect improper stacking, leaning loads and potential collapse risks.', 'AI 视觉帮助发现违规堆放、货物倾斜和坍塌风险。', 'La visión artificial ayuda a detectar estibas incorrectas, cargas inclinadas y posibles riesgos de derrumbe.'),
+      'AI vision helps detect improper stacking, leaning loads and potential collapse risks.', 'AI 视觉帮助发现违规堆放、货物倾斜和坍塌风险。', 'La visión artificial ayuda a detectar apilamientos incorrectos, cargas inclinadas y posibles riesgos de derrumbe.'),
     topic(/consult|solution design|assessment|咨询|方案设计|规划方案|consultor|asesor[ií]a|dise[ñn]o de soluci/i, 'operations', 'wolvy.html#consulting',
       'We design tailored solutions based on site needs: requirements analysis, network and systems planning, device integration and ongoing technical support.', '按现场需求做方案：需求分析、网络和系统规划、设备集成、持续技术支持。', 'Diseñamos soluciones a la medida del sitio: análisis de requisitos, planeación de red y sistemas, integración de equipos y soporte técnico continuo.'),
     topic(/dashboard|\bkpi|performance|quickbooks|automat|\behs\b|loss prevention|看板|绩效|报表|自动化|安全生产|损耗|tablero|indicadores|desempe[ñn]o|automatiza|p[eé]rdidas/i, 'operations', 'wolvy.html',
@@ -72,7 +87,7 @@
     topic(/tailgat|who.*(entrance|came in)|visitor log|进出记录|访客|门口有谁|qui[eé]n (entr|lleg|est[aá] en la entrada)|registro de (visitas|entradas)|visitantes/i, 'security', 'honey-badger.html#scene-entrance',
       'The entrance stays in view, each person is detected, arrivals are logged and the footage is ready to review.', '入口持续在画面里，每个人都被识别，到访有记录，录像随时可以回看。', 'La entrada se mantiene a la vista, cada persona se detecta, las llegadas se registran y la grabación queda lista para revisar.'),
     topic(/parked car|car break|loiter|around (the |a )?(car|vehicle)|砸车|车辆周围|停车场.*(靠近|徘徊)|徘徊|(auto|coche|carro|veh[ií]culo) estacionado|merode|alrededor del? (un )?(auto|coche|carro|veh[ií]culo)/i, 'security', 'honey-badger.html#scene-vehicle',
-      'When someone approaches a parked vehicle, the camera follows, a person verifies and the visit is recorded.', '有人靠近停放的车辆时，摄像头跟随，值班人员核实，并留下记录。', 'Cuando alguien se acerca a un vehículo estacionado, la cámara lo sigue, una persona verifica y la visita queda grabada.'),
+      'When someone approaches a parked vehicle, the camera follows, a person verifies and the visit is recorded.', '有人靠近停放的车辆时，摄像头跟随，值守人员核实，并留下记录。', 'Cuando alguien se acerca a un vehículo estacionado, la cámara lo sigue, una persona verifica y la visita queda grabada.'),
     topic(/access control|\bdoors?\b|\block(s|ing)?\b|card reader|\breaders?\b|\bplates?\b|\blpr\b|vehicle|\bgates?\b|门禁|车牌|道闸|车辆|电锁|control de acceso|puertas?|cerradura|lectoras?|lectores|placas?|veh[ií]culos?|port[oó]n|portones|barrera/i, 'security', 'honey-badger.html#access-control',
       'We integrate controllers, readers, electric locks, exit buttons and license plate recognition, and manage vehicle allowlists and blocklists.', '我们集成控制器、读卡器、电锁、出门按钮和车牌识别，并管理车辆黑白名单。', 'Integramos controladores, lectores, cerraduras eléctricas, botones de salida y reconocimiento de placas, y administramos las listas permitidas y bloqueadas.'),
     topic(/camera|surveillance|monitor|cctv|behavio|detect|监控|摄像|识别|异常|c[aá]maras?|vigilancia|detecci[oó]n|detectar/i, 'security', 'honey-badger.html#ai-monitoring',
@@ -82,10 +97,10 @@
     topic(/it support|help ?desk|\bservers?\b|运维|IT ?支持|服务器|soporte|mesa de ayuda|servidor(es)?/i, 'it', 'it-infrastructure.html#it-support',
       'We provide day-to-day IT support alongside the infrastructure we build.', '基础设施之外，我们也提供日常 IT 支持。', 'Además de la infraestructura que construimos, damos soporte de TI en el día a día.'),
     topic(/\bai\b|custom(?!er)|develop|integrat|二次开发|定制|对接|集成|人工智能|\bia\b|desarrollo|a la medida|personaliza|integraci[oó]n|integrar|inteligencia artificial/i, null, 'ai-solutions.html',
-      'We combine AI analysis, security robots, AI vision and systems integration, and develop around the way your site works.', '我们把 AI 分析、安防机器人、AI 视觉和系统集成结合起来，按你的现场做二次开发。', 'Combinamos análisis con IA, robots de seguridad, visión artificial e integración de sistemas, y desarrollamos según la forma en que trabaja su sitio.'),
+      'We combine AI analysis, security robots, AI vision and systems integration, and develop around the way your site works.', '我们把 AI 分析、安防机器人、AI 视觉和系统集成结合起来，按您的现场做二次开发。', 'Combinamos análisis con IA, robots de seguridad, visión artificial e integración de sistemas, y desarrollamos según la forma en que trabaja su sitio.'),
   ];
   const T = {
-    hello: L('Hi, I’m the Mellivora assistant. Ask me about our solutions, or let me put together a quote request for your site.', '你好，我是 Mellivora 的助手。可以问我方案内容，也可以让我帮你整理一份询价单。', 'Hola, soy el asistente de Mellivora. Pregúnteme por nuestras soluciones o deje que prepare una solicitud de cotización para su sitio.'),
+    hello: L('Hi, I’m the Mellivora assistant. Ask me about our solutions, or let me put together a quote request for your site.', '您好，我是 Mellivora 的助手。可以问我方案内容，也可以让我帮您整理一份询价单。', 'Hola, soy el asistente de Mellivora. Pregúnteme por nuestras soluciones o permítame preparar una solicitud de cotización para sus instalaciones.'),
     askLines: L('Which areas do you need? Pick one or more, then tap Done.', '需要哪几块？可多选，选完点“好了”。', '¿Qué áreas necesita? Elija una o varias y toque Listo.'),
     askIndustry: L('What kind of site is it?', '是什么类型的场地？', '¿Qué tipo de sitio es?'),
     askSize: L('About how big is the site?', '场地大概多大？', '¿Qué tamaño tiene aproximadamente?'),
@@ -98,13 +113,13 @@
     askIt: L('What do you need for IT? Pick any, then tap Done.', 'IT 方面需要什么？可多选，选完点“好了”。', '¿Qué necesita de TI? Elija y toque Listo.'),
     done: L('Done', '好了', 'Listo'), skip: L('Not sure', '不确定', 'No lo sé'),
     quote: L('Request a quote', '我要询价', 'Pedir cotización'), contact: L('Talk to a person', '找真人', 'Hablar con una persona'), again: L('Start over', '重新开始', 'Empezar de nuevo'),
-    priced: L('Here is an estimate based on what you told me.', '按你说的情况，估价如下。', 'Este es un estimado según lo que me indicó.'),
-    unpriced: L('Here is your quote request. Pricing is prepared for each site, so our sales team will confirm it with you.', '这是你的询价单。价格按现场情况报，由销售和你确认。', 'Esta es su solicitud de cotización. El precio se prepara para cada sitio, así que ventas lo confirmará con usted.'),
+    priced: L('Here is an estimate based on what you told me.', '按您说的情况，估价如下。', 'Este es un estimado según lo que me indicó.'),
+    unpriced: L('Here is your quote request. Pricing is prepared for each site, so our sales team will confirm it with you.', '这是您的询价单。价格按现场情况报，由销售和您确认。', 'Esta es su solicitud de cotización. Cada cotización se prepara según sus instalaciones, así que ventas la confirmará con usted.'),
     sample: L('SAMPLE DATA: made-up numbers for testing. Not a quote.', '示范数据：测试用的假价格，不是报价。', 'DATOS DE EJEMPLO: cifras inventadas para pruebas. No es una cotización.'),
-    contactText: L(`Phone ${CONTACT.phone}\nEmail ${CONTACT.email}\n${CONTACT.address}`, `电话 ${CONTACT.phone}\n邮箱 ${CONTACT.email}\n${CONTACT.address}`, `Teléfono ${CONTACT.phone}\nCorreo ${CONTACT.email}\n${CONTACT.address}`),
-    priceNoData: L('Pricing depends on the site, so I don’t quote a number here. Answer a few questions and I’ll prepare the request for our sales team.', '价格要看现场，这里不直接报数。回答几个问题，我帮你整理好交给销售。', 'El precio depende del sitio, así que aquí no doy cifras. Responda unas preguntas y preparo la solicitud para ventas.'),
-    priceData: L('A few questions and I’ll work out a rough range.', '问你几个问题，给你一个大概区间。', 'Unas preguntas y calculo un rango aproximado.'),
-    unknown: L('I can answer about security, operations, IT and AI features, or prepare a quote request.', '我可以回答安防、运营、IT、AI 功能方面的问题，或帮你整理询价单。', 'Puedo responder sobre seguridad, operaciones, TI y funciones de IA, o preparar una solicitud de cotización.'),
+    contactText: L(`Phone ${CONTACT.phone}\n${CONTACT.address}`, `电话 ${CONTACT.phone.replace('ext.', '分机')}\n${CONTACT.address}`, `Teléfono ${CONTACT.phone}\n${CONTACT.address}`),
+    priceNoData: L('Pricing depends on the site, so I don’t quote a number here. Answer a few questions and I’ll prepare the request for our sales team.', '价格要看现场情况，这里不直接报价。回答几个问题，我帮您整理好交给销售。', 'El precio depende del sitio, así que aquí no doy cifras. Responda unas preguntas y preparo la solicitud para ventas.'),
+    priceData: L('A few questions and I’ll work out a rough range.', '问您几个问题，给您一个大概区间。', 'Unas preguntas y calculo un rango aproximado.'),
+    unknown: L('I can answer about security, operations, IT and AI features, or prepare a quote request.', '我可以回答安防、运营、IT、AI 功能方面的问题，或帮您整理询价单。', 'Puedo responder sobre seguridad, operaciones, TI y funciones de IA, o preparar una solicitud de cotización.'),
     unknownAgain: L('I’d better hand this to a person.', '这个还是让真人回答比较好。', 'Mejor que esto lo conteste una persona.'),
     more: L('See the page', '看相关页面', 'Ver la página'),
   };
@@ -113,7 +128,7 @@
     launch: L('Ask Mellivora', '咨询 Mellivora', 'Pregunte a Mellivora'), title: L('Mellivora Assistant', 'Mellivora 助手', 'Asistente Mellivora'),
     sub: L('Automated · questions and quote requests', '自动回复 · 问题与询价', 'Automático · preguntas y cotizaciones'),
     reset: L('Start over', '重新开始', 'Empezar de nuevo'), close: L('Close', '关闭', 'Cerrar'), label: L('Mellivora assistant', 'Mellivora 助手', 'Asistente Mellivora'),
-    placeholder: L('Type a question', '输入问题', 'Escriba su pregunta'), message: L('Your message', '你的消息', 'Su mensaje'), send: L('Send', '发送', 'Enviar'),
+    placeholder: L('Type a question', '输入问题', 'Escriba su pregunta'), message: L('Your message', '您的消息', 'Su mensaje'), send: L('Send', '发送', 'Enviar'),
     who: L('ASSISTANT', '助手', 'ASISTENTE'),
   };
 
@@ -339,7 +354,7 @@
     const copy = el('button', 'as-copy', w('Copy', '复制', 'Copiar')); copy.type = 'button';
     copy.addEventListener('click', () => navigator.clipboard.writeText(summary(state, contact)).then(() => { copy.textContent = w('Copied', '已复制', 'Copiado'); }, () => { copy.textContent = w('Could not copy', '复制失败', 'No se pudo copiar'); }));
     const row = el('div', 'as-actions'); row.append(mail, copy);
-    box.append(fields, row, el('p', 'as-note', w('Sending opens your own email app. This site stores nothing.', '发送会打开你自己的邮件软件，网站不保存任何内容。', 'Al enviar se abre su propia aplicación de correo. Este sitio no guarda nada.')));
+    box.append(fields, row, el('p', 'as-note', w('Sending opens your own email app. This site stores nothing.', '发送会打开您自己的邮件软件，网站不保存任何内容。', 'Al enviar se abre su propia aplicación de correo. Este sitio no guarda nada.')));
     return box;
   }
 
@@ -382,6 +397,9 @@
     setTimeout(() => { save(); paint(); }, 420);
   }
   function show(open) {
+    // opened from the phone menu: close the menu first, or it stays open under the window
+    const menu = open && document.querySelector('.bar.open .burger');
+    if (menu) menu.click();
     panel.hidden = !open; launcher.hidden = open;
     document.body.classList.toggle('as-open', open);
     if (open) { paint(); if (innerWidth > 700) input.focus(); } else launcher.focus({ preventScroll: true });
@@ -391,7 +409,8 @@
   launcher.addEventListener('click', () => { greet(); show(true); });
   panel.querySelector('.as-close').addEventListener('click', () => show(false));
   panel.querySelector('.as-reset').addEventListener('click', () => { state = fresh(); history = []; greet(); save(); paint(); });
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+  // Esc closes it wherever the focus is (on phones the input is not focused when it opens)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) show(false); });
   panel.querySelector('form').addEventListener('submit', e => {
     e.preventDefault();
     const text = input.value.trim();
