@@ -1,6 +1,6 @@
 /* Animated scenarios.
-   Eight of them are rendered 3D clips (tools/render3d) with live labels drawn on top in SVG; the
-   other three are interface and wiring diagrams drawn entirely in SVG.
+   Most of them are rendered 3D clips (tools/render3d) with live labels drawn on top in SVG; the
+   others are interface and wiring diagrams drawn entirely in SVG.
    Step titles, explanations and durations live in the HTML (written by build.py).
    Every scene is a pure function of time, so it can be paused and scrubbed to any step. */
 (function () {
@@ -1124,63 +1124,406 @@
     };
   };
 
-  SCENES.failover = function (svg, S, D, uid, ui) {
+  /* ---- the IT scenarios: drawn networks on one grid. failover shows the flyer's high availability; the others are the
+     services the client listed on 2026-12-11 that the flyer did not have */
+  function grid(svg, warm, cool) {
     R(svg, -200, -200, 1360, 940, lg([[0, '#101111'], [1, '#202022']]));
     for (var q = -5; q < 29; q++) L(svg, q * 40, -200, q * 40, 740, '#1f2021', 1);
     for (q = -5; q < 19; q++) L(svg, -200, q * 40, 1160, q * 40, '#1f2021', 1);
-    glow(svg, 140, 255, 190, 150, '#ffd48a', 0.16); glow(svg, 830, 255, 190, 150, '#65666b', 0.28);
-    function building(x, y, w, h, name, kind) {
-      var g = G(svg, x, y);
-      R(g, 8, 10, w, h, 'rgba(0,0,0,.34)', 10);
-      R(g, 0, 0, w, h, lg([[0, '#323234'], [1, '#212123']]), 10, {stroke: '#58595d', 'stroke-width': 2});
-      for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) R(g, 22 + i * ((w - 62) / 2), 20 + j * 28, 18, 14, kind ? '#4d4d51' : '#f4d9ab', 2);
-      X(g, w / 2, h - 14, name, {anchor: 'middle', size: 15, weight: 700, font: 'disp'});
-      return g;
-    }
-    var top = P(svg, 'M220 232C340 96 620 96 740 232', 'none', {stroke: C.amber, 'stroke-width': 7, 'stroke-linecap': 'round'});
-    var low = P(svg, 'M220 272C340 372 620 372 740 272', 'none', {stroke: '#58595d', 'stroke-width': 5, 'stroke-dasharray': '13 11'});
-    var dr = P(svg, 'M830 322C830 430 700 448 574 448', 'none', {stroke: '#58595d', 'stroke-width': 4, 'stroke-dasharray': '5 9'});
-    building(60, 188, 160, 134, 'Office'); building(740, 188, 180, 134, 'Server room', 1);
-    var site = building(398, 394, 176, 112, 'Recovery site', 1);
-    var t1 = X(svg, 480, 90, 'Primary: fiber link', {anchor: 'middle', size: 14, fill: C.amber, font: 'mono'});
-    var t2 = X(svg, 480, 326, 'Backup path, on standby', {anchor: 'middle', size: 14, fill: C.dim, font: 'mono'});
-    var t3 = X(svg, 740, 480, 'copies of data', {anchor: 'middle', size: 13, fill: C.dim, font: 'mono'});
-    var packets = [], copies = [], i;
-    for (i = 0; i < 7; i++) packets.push(O(svg, 0, 0, 8, '#fff', {stroke: C.amber, 'stroke-width': 3}));
-    for (i = 0; i < 4; i++) copies.push(R(svg, -7, -9, 14, 18, C.cyan, 3));
-    var cut = G(svg, 480, 130);
-    O(cut, 0, 0, 25, '#2a0f14', {stroke: C.red, 'stroke-width': 3}); L(cut, -10, -10, 10, 10, C.red, 5); L(cut, 10, -10, -10, 10, C.red, 5);
+    if (warm) glow(svg, warm[0], warm[1], 190, 150, '#ffd48a', 0.14);
+    if (cool) glow(svg, cool[0], cool[1], 190, 150, '#65666b', 0.26);
+  }
+  function building(svg, x, y, w, h, name, dark) {
+    var g = G(svg, x, y), rows = h >= 130 ? 3 : 2;
+    R(g, 8, 10, w, h, 'rgba(0,0,0,.34)', 10);
+    R(g, 0, 0, w, h, lg([[0, '#323234'], [1, '#212123']]), 10, {stroke: '#58595d', 'stroke-width': 2});
+    for (var i = 0; i < 3; i++) for (var j = 0; j < rows; j++) R(g, 22 + i * ((w - 62) / 2), 20 + j * 28, 18, 14, dark ? '#4d4d51' : '#f4d9ab', 2);
+    X(g, w / 2, h - 14, name, {anchor: 'middle', size: 15, weight: 700, font: 'disp'});
+    return g;
+  }
+  /* a server: 96 x 118, its name under it; tone(color, T) lights its LEDs */
+  function server(svg, x, y, name, sub) {
+    var g = G(svg, x, y), leds = [];
+    R(g, 6, 8, 96, 118, 'rgba(0,0,0,.34)', 8);
+    var body = R(g, 0, 0, 96, 118, lg([[0, '#343436'], [1, '#222224']]), 8, {stroke: '#58595d', 'stroke-width': 2});
+    for (var i = 0; i < 4; i++) { R(g, 10, 12 + i * 25, 76, 18, '#161618', 3); L(g, 18, 21 + i * 25, 52, 21 + i * 25, '#3d3e41', 3); leds.push(O(g, 74, 21 + i * 25, 3.6, C.green)); }
+    X(g, 48, 146, name, {anchor: 'middle', size: 14, weight: 700, font: 'disp'});
+    if (sub) X(g, 48, 164, sub, {anchor: 'middle', size: 11.5, font: 'mono', fill: C.dim});
+    return {g: g, tone: function (c, T) {
+      leds.forEach(function (o, k) {
+        o.setAttribute('fill', c);
+        o.setAttribute('opacity', c === C.green ? ((T * 1.7 + k * 0.29) % 1 < 0.75 ? 1 : 0.45) : c === C.dim ? 0.5 : (T % 0.6 < 0.35 ? 1 : 0.3));
+      });
+      body.setAttribute('stroke', c === C.green || c === C.dim ? '#58595d' : c);
+    }};
+  }
+  function cloud(svg, cx, cy, s, name) {
+    var g = el('g', {transform: 'translate(' + cx + ' ' + cy + ') scale(' + s + ')'}, svg);
+    var shape = P(g, 'M-70 34A34 34 0 0 1 -58 -30A48 48 0 0 1 30 -44A44 44 0 0 1 72 34Z', lg([[0, '#2d2e31'], [1, '#1d1d1f']]), {stroke: '#6a6b70', 'stroke-width': 2.2});
+    X(g, 0, 18, name, {anchor: 'middle', size: 15, weight: 700, font: 'disp'});
+    return shape;
+  }
+  /* dots running along a path: draw(T, speed, alpha, color, backwards, stopAt) */
+  function stream(svg, path, n, r, color) {
+    var len = path.getTotalLength(), dots = [];
+    for (var i = 0; i < n; i++) dots.push(O(svg, 0, 0, r, '#fff', {stroke: color, 'stroke-width': 2.6}));
+    return function (T, speed, a, tone, back, stop) {
+      dots.forEach(function (d, i) {
+        var f = (T * speed + i / n) % 1;
+        if (stop !== undefined) f = Math.min(f, stop - i * 0.03);
+        var q = path.getPointAtLength(clamp(back ? 1 - f : f) * len);
+        d.setAttribute('cx', q.x); d.setAttribute('cy', q.y); alpha(d, a);
+        if (tone) d.setAttribute('stroke', tone);
+      });
+    };
+  }
+  /* copies of files travelling along a path */
+  function papers(svg, path, n, color) {
+    var len = path.getTotalLength(), list = [];
+    for (var i = 0; i < n; i++) { var g = G(svg, 0, 0); R(g, -7, -9, 14, 18, color, 3); L(g, -3, -3, 4, -3, '#1b1b1d', 1.6); L(g, -3, 2, 4, 2, '#1b1b1d', 1.6); list.push(g); }
+    return function (T, speed, a, back) {
+      list.forEach(function (g, i) { var f = (T * speed + i / n) % 1, q = path.getPointAtLength((back ? 1 - f : f) * len); place(g, q.x, q.y); alpha(g, a); });
+    };
+  }
+  function cross(svg, x, y) {
+    var g = G(svg, x, y);
+    O(g, 0, 0, 25, '#2a0f14', {stroke: C.red, 'stroke-width': 3}); L(g, -10, -10, 10, 10, C.red, 5); L(g, 10, -10, -10, 10, C.red, 5);
+    return g;
+  }
+  function ticked(parent, x, y, text, size) {
+    var g = G(parent, x, y);
+    X(g, 0, 0, '✓', {size: (size || 13) + 1, fill: C.green, weight: 700});
+    X(g, 22, 0, text, {size: size || 13});
+    return g;
+  }
+
+  SCENES.failover = function (svg, S, D, uid, ui) {
+    grid(svg, [130, 255], [840, 255]);
+    var top = P(svg, 'M262 236C370 96 650 96 768 238', 'none', {stroke: C.amber, 'stroke-width': 7, 'stroke-linecap': 'round'});
+    var low = P(svg, 'M262 270C370 372 650 372 768 268', 'none', {stroke: '#58595d', 'stroke-width': 5, 'stroke-dasharray': '13 11'});
+    building(svg, 34, 188, 160, 134, 'Office');
+    /* structured cabling: neat runs from the floors to a firewall with two internet links */
+    [222, 240, 258, 276].forEach(function (y) { L(svg, 194, y, 206, y, '#8c8d92', 3); });
+    var fw = G(svg, 206, 214);
+    R(fw, 0, 0, 56, 78, '#2a2a2c', 8, {stroke: C.amber, 'stroke-width': 1.6});
+    X(fw, 28, 31, 'WAN 1', {anchor: 'middle', size: 10.5, font: 'mono', fill: C.amber2});
+    X(fw, 28, 57, 'WAN 2', {anchor: 'middle', size: 10.5, font: 'mono', fill: C.dim});
+    X(svg, 114, 350, 'structured cabling', {anchor: 'middle', size: 12, font: 'mono', fill: C.dim});
+    X(svg, 234, 314, 'firewall', {anchor: 'middle', size: 12, font: 'mono', fill: C.dim});
+    cloud(svg, 840, 254, 1.05, 'Internet');
+    var t1 = X(svg, 515, 86, 'Provider A: fiber', {anchor: 'middle', size: 14, fill: C.amber, font: 'mono'});
+    var t2 = X(svg, 515, 372, 'Provider B, on standby', {anchor: 'middle', size: 14, fill: C.dim, font: 'mono'});
+    var cut = cross(svg, 515, 131);
     var sparks = [0, 1, 2, 3, 4, 5].map(function () { return L(cut, 0, 0, 0, 0, C.amber2, 3); });
+    var onTop = stream(svg, top, 7, 8, C.amber), onLow = stream(svg, low, 7, 8, C.green);
     var tick = hud(ui.tl, 'HIGH AVAILABILITY · ILLUSTRATION');
     var status = pill(ui.tr, 710, 14, 236, 'NORMAL', C.green);
-    var tl = top.getTotalLength(), ll = low.getTotalLength(), dl = dr.getTotalLength();
     return function (T) {
-      var broken = T >= S[1] && T < S[4] + 0.8, switched = T >= S[2] && T < S[4] + 1.4;
+      var broken = T >= S[1] && T < S[3] + 0.8, switched = T >= S[2] && T < S[3] + 1.4;
       top.setAttribute('stroke', broken ? C.red : C.amber); top.setAttribute('stroke-dasharray', broken ? '30 22' : 'none');
       low.setAttribute('stroke', switched ? C.green : '#58595d'); low.setAttribute('stroke-dasharray', switched ? 'none' : '13 11');
-      say(t1, broken ? 'Primary link down' : 'Primary: fiber link'); t1.setAttribute('fill', broken ? C.red : C.amber);
-      say(t2, switched ? 'Backup path carrying traffic' : 'Backup path, on standby'); t2.setAttribute('fill', switched ? C.green : C.dim);
-      var route = switched ? low : top, len = switched ? ll : tl;
-      packets.forEach(function (p, i) {
-        var f = (T * 0.34 + i / packets.length) % 1;
-        var stalled = broken && !switched;
-        var q = route.getPointAtLength((stalled ? Math.min(f, 0.44 - i * 0.035) : f) * len);
-        p.setAttribute('cx', q.x); p.setAttribute('cy', q.y);
-        p.setAttribute('stroke', switched ? C.green : stalled ? C.red : C.amber);
-      });
+      say(t1, broken ? 'Provider A down' : 'Provider A: fiber'); t1.setAttribute('fill', broken ? C.red : C.amber);
+      say(t2, switched ? 'Provider B carrying traffic' : 'Provider B, on standby'); t2.setAttribute('fill', switched ? C.green : C.dim);
+      onTop(T, 0.34, switched ? 0 : 1, broken ? C.red : C.amber, false, broken ? 0.44 : undefined);
+      onLow(T, 0.34, switched ? 1 : 0);
       alpha(cut, broken ? 1 : 0);
       sparks.forEach(function (s, i) {
         var a = i * 1.05 + T * 3, r = 32 + ((T * 40 + i * 9) % 14);
         s.setAttribute('x1', Math.cos(a) * 29); s.setAttribute('y1', Math.sin(a) * 29); s.setAttribute('x2', Math.cos(a) * r); s.setAttribute('y2', Math.sin(a) * r);
       });
-      var saving = ease(T, S[3], S[3] + 0.4);
-      dr.setAttribute('stroke', saving > 0.5 ? C.cyan : '#58595d');
-      copies.forEach(function (c, i) {
-        var f = (T * 0.42 + i / 4) % 1, q = dr.getPointAtLength(f * dl);
-        place(c, q.x, q.y); alpha(c, saving);
+      status.set(T >= S[3] + 1.4 ? 'RESTORED' : switched ? 'RUNNING ON PROVIDER B' : broken ? 'FAULT DETECTED' : 'NORMAL', switched && T < S[3] + 1.4 ? C.amber : broken ? C.red : C.green);
+      tick(T);
+    };
+  };
+
+  SCENES.monitor = function (svg, S, D, uid, ui) {
+    grid(svg, [320, 250], [800, 180]);
+    var dash = panel(svg, 36, 56, 572, 410, C.line);
+    heading(dash, 'NETWORK HEALTH · LIVE');
+    X(dash, 554, 28, 'NIGHT · 02:47', {anchor: 'end', size: 11.5, fill: C.dim, font: 'mono'});
+    var tiles = ['Core switch', 'Access switches', 'File server', 'App server', 'Wi-Fi', 'Computers'].map(function (n, k) {
+      var g = G(dash, 18 + (k % 3) * 182, 46 + Math.floor(k / 3) * 112), pts = [];
+      var box = R(g, 0, 0, 170, 100, '#1f1f21', 8, {stroke: C.line, 'stroke-width': 1.4});
+      X(g, 14, 26, n, {size: 13.5, weight: 700, font: 'disp'});
+      var dot = O(g, 19, 48, 5, C.green), st = X(g, 31, 52.5, 'OK', {size: 12, font: 'mono', fill: C.dim});
+      for (var i = 0; i < 12; i++) pts.push((14 + i * 12.4) + ' ' + (84 - ((k * 7 + i * 13) % 17)));
+      var spark = P(g, 'M' + pts.join('L'), 'none', {stroke: '#6b6c71', 'stroke-width': 2, 'stroke-linejoin': 'round'});
+      return {box: box, dot: dot, st: st, spark: spark};
+    });
+    var rep = G(dash, 18, 282);
+    R(rep, 0, 0, 536, 112, '#1a1a1c', 8, {stroke: C.line});
+    X(rep, 14, 24, 'HEALTH REPORT', {size: 11.5, fill: C.amber, font: 'mono', weight: 700});
+    var rows = [['02:47', 'File server: disk errors found'], ['02:48', 'Engineer on duty alerted'], ['02:56', 'Fixed remotely · people kept working']].map(function (r, k) {
+      var g = G(rep, 14, 52 + k * 22); X(g, 0, 0, r[0], {size: 12.5, font: 'mono', fill: C.dim}); X(g, 58, 0, r[1], {size: 13}); return g;
+    });
+    var link = P(svg, 'M632 152H596', 'none', {stroke: C.amber, 'stroke-width': 3, 'stroke-dasharray': '8 7'});
+    var rs = panel(svg, 632, 56, 300, 190, C.line);
+    heading(rs, 'REMOTE SESSION');
+    var done = ['Connected to the file server', 'Data moved off the failing disk', 'Replacement disk booked'].map(function (s, k) { return ticked(rs, 18, 62 + k * 30, s); });
+    R(rs, 18, 158, 264, 8, C.line, 4);
+    var bar = R(rs, 18, 158, 0, 8, C.amber, 4);
+    var call = phone(ui.br, 694, 'ENGINEER ON DUTY', 'File server: disk errors', 'Found at 02:47, before a failure. The server is still running.');
+    var tick = hud(ui.tl, 'MONITORING · ILLUSTRATION');
+    var status = pill(ui.tr, 700, 14, 246, 'ALL SYSTEMS NORMAL', C.green);
+    return function (T) {
+      var warn = T >= S[1] + 0.3, fixed = T >= S[3] + 2.8;
+      tiles.forEach(function (t, k) {
+        var bad = k === 2 && warn && !fixed;
+        t.dot.setAttribute('fill', bad ? C.amber : C.green);
+        t.dot.setAttribute('opacity', bad ? (T % 0.6 < 0.35 ? 1 : 0.35) : (T * 1.4 + k * 0.37) % 1 < 0.7 ? 1 : 0.55);
+        t.box.setAttribute('stroke', bad ? C.amber : C.line);
+        say(t.st, k === 2 ? (fixed ? 'OK · fixed' : warn ? 'Disk errors' : 'OK') : 'OK');
+        t.st.setAttribute('fill', bad ? C.amber2 : k === 2 && fixed ? C.green : C.dim);
+        t.spark.setAttribute('stroke', bad ? C.amber : '#6b6c71');
       });
-      t3.setAttribute('fill', saving > 0.5 ? C.cyan : C.dim);
-      status.set(T >= S[4] + 1.4 ? 'RESTORED' : switched ? 'RUNNING ON BACKUP' : broken ? 'FAULT DETECTED' : 'NORMAL', switched && T < S[4] + 1.4 ? C.amber : broken ? C.red : C.green);
+      var on = ease(T, S[3], S[3] + 0.4);
+      alpha(rs, on); alpha(link, on * (1 - ease(T, S[4] + 0.2, S[4] + 0.6)));
+      link.setAttribute('stroke-dashoffset', -T * 30);
+      done.forEach(function (g, k) { alpha(g, ease(T, S[3] + 0.6 + k * 0.8, S[3] + 0.9 + k * 0.8)); });
+      bar.setAttribute('width', 264 * ease(T, S[3] + 0.3, S[3] + 2.8)); bar.setAttribute('fill', fixed ? C.green : C.amber);
+      rows.forEach(function (g, k) { alpha(g, ease(T, S[4] + k * 0.5, S[4] + 0.3 + k * 0.5)); });
+      call(ease(T, S[2], S[2] + 0.5) * (1 - ease(T, S[4] - 0.3, S[4] + 0.2)), T - S[2]);
+      status.set(fixed ? 'FIXED REMOTELY' : T >= S[3] ? 'ENGINEER CONNECTED' : T >= S[2] ? 'ENGINEER ALERTED' : warn ? 'WARNING · FILE SERVER' : 'ALL SYSTEMS NORMAL', fixed || !warn ? C.green : C.amber);
+      tick(T);
+    };
+  };
+
+  SCENES.zerotrust = function (svg, S, D, uid, ui) {
+    grid(svg, [380, 230], [830, 190]);
+    cloud(svg, 94, 250, 0.95, 'Internet');
+    var walls = [0, 1, 2].map(function (k) {
+      var g = G(svg, 206 + k * 36, 0);
+      R(g, 0, 124, 18, 252, 'rgba(242,141,12,.14)', 4, {stroke: C.amber, 'stroke-width': 1.6});
+      for (var i = 0; i < 9; i++) L(g, 4, 138 + i * 27, 14, 138 + i * 27, 'rgba(242,141,12,.5)', 2);
+      return g;
+    });
+    X(svg, 242, 402, 'Firewalls', {anchor: 'middle', size: 13, font: 'mono', fill: C.amber});
+    /* traffic from the internet: most of it passes the layers, some is stopped at the first one */
+    var traffic = [];
+    for (var i = 0; i < 10; i++) traffic.push({o: O(svg, 0, 0, 6, '#fff', {stroke: C.green, 'stroke-width': 2.4}), y: 206 + (i % 4) * 26, bad: i % 3 === 1, off: i / 10});
+    var chk = panel(svg, 380, 90, 300, 276, C.line);
+    heading(chk, 'SIGN-IN CHECK');
+    var who = X(chk, 18, 58, 'Finance staff · company laptop', {size: 14, weight: 700, font: 'disp'});
+    var checks = ['User', 'Device', 'Location', 'Second step (MFA)'].map(function (n, k) {
+      var g = G(chk, 18, 100 + k * 36);
+      R(g, 0, -20, 264, 30, '#1f1f21', 6);
+      X(g, 12, 0, n, {size: 13});
+      return X(g, 252, 0, '', {size: 12.5, anchor: 'end', font: 'mono', fill: C.green});
+    });
+    var verdict = G(chk, 18, 250), vb = R(verdict, 0, -21, 264, 31, C.green, 7);
+    var vt = X(verdict, 132, 0, 'ACCESS GRANTED', {anchor: 'middle', size: 13.5, weight: 700, font: 'mono', fill: C.ink});
+    var systems = ['Files', 'Email', 'Accounting system'].map(function (n, k) {
+      var y = 104 + k * 66, path = P(svg, 'M680 228C700 228 700 ' + (y + 24) + ' 722 ' + (y + 24), 'none', {stroke: C.line, 'stroke-width': 3});
+      var g = G(svg, 722, y), box = R(g, 0, 0, 206, 48, '#262628', 8, {stroke: C.line, 'stroke-width': 1.4});
+      X(g, 103, 30, n, {anchor: 'middle', size: 14, weight: 700, font: 'disp'});
+      return {path: path, box: box};
+    });
+    var stop = cross(svg, 701, 228);
+    var audit = panel(svg, 380, 386, 548, 118, C.amber);
+    heading(audit, 'SECURITY AUDIT · REGULAR REVIEW');
+    var found = ['Firewall rules', 'Accounts and access', 'Sign-in logs', 'Findings reported'].map(function (s, k) { return ticked(audit, 18 + (k >> 1) * 270, 62 + (k & 1) * 32, s); });
+    var call = phone(ui.br, 694, 'MFA', 'Is this you signing in?', 'Company laptop, usual office, just now.', 'SIGN-IN REQUEST');
+    var tick = hud(ui.tl, 'SECURITY · ILLUSTRATION');
+    var status = pill(ui.tr, 710, 14, 236, 'WATCHING SIGN-INS', C.dim);
+    var good = ['known ✓', 'company laptop ✓', 'usual office ✓', 'approved ✓'], bad = ['password only', 'unknown ✗', 'unusual ✗', 'not confirmed ✗'];
+    return function (T) {
+      traffic.forEach(function (d) {
+        var f = (T * 0.32 + d.off) % 1, x = lerp(150, 372, f), held = d.bad && x > 206;
+        d.o.setAttribute('cx', held ? 204 : x); d.o.setAttribute('cy', d.y);
+        d.o.setAttribute('stroke', d.bad ? C.red : C.green);
+        alpha(d.o, ease(T, 0, 0.4) * (held ? 1 - clamp((x - 206) / 40) : x > 340 ? 1 - clamp((x - 340) / 30) : 1));
+      });
+      var second = T >= S[3];
+      say(who, second ? 'Unknown laptop · sign-in attempt' : 'Finance staff · company laptop');
+      checks.forEach(function (c, k) {
+        var at = second ? S[3] + 0.3 + k * 0.35 : k < 3 ? S[1] + 0.4 + k * 0.6 : S[2] + 1.6;
+        say(c, T >= at ? (second ? bad[k] : good[k]) : T >= S[1] ? '…' : '');
+        c.setAttribute('fill', T < at ? C.dim : second && k ? C.red : second ? C.amber2 : C.green);
+      });
+      var granted = T >= S[2] + 2.0 && !second, blocked = T >= S[3] + 1.8;
+      alpha(verdict, granted || blocked ? 1 : 0);
+      vb.setAttribute('fill', blocked ? C.red : C.green); say(vt, blocked ? 'BLOCKED' : 'ACCESS GRANTED');
+      systems.forEach(function (s) { s.path.setAttribute('stroke', granted ? C.green : C.line); s.box.setAttribute('stroke', granted ? C.green : C.line); });
+      alpha(stop, blocked && T < S[4] + 0.4 ? 1 : 0);
+      call(ease(T, S[2], S[2] + 0.5) * (1 - ease(T, S[3] - 0.4, S[3])), T - S[2]);
+      alpha(audit, ease(T, S[4], S[4] + 0.4));
+      found.forEach(function (g, k) { alpha(g, ease(T, S[4] + 0.4 + k * 0.45, S[4] + 0.7 + k * 0.45)); });
+      status.set(T >= S[4] ? 'AUDIT · REPORTED' : blocked ? 'BLOCKED' : second ? 'CHECKING' : granted ? 'ACCESS GRANTED' : T >= S[1] ? 'CHECKING' : 'WATCHING SIGN-INS',
+                 T >= S[4] ? C.green : blocked ? C.red : granted ? C.green : T >= S[1] ? C.amber : C.dim);
+      tick(T);
+    };
+  };
+
+  SCENES.backup = function (svg, S, D, uid, ui) {
+    grid(svg, [150, 270], [820, 200]);
+    var use1 = P(svg, 'M176 250C232 250 236 150 288 150', 'none', {stroke: C.amber, 'stroke-width': 4});
+    var use2 = P(svg, 'M176 282C232 282 236 378 288 378', 'none', {stroke: '#58595d', 'stroke-width': 4, 'stroke-dasharray': '10 9'});
+    var cp1 = P(svg, 'M384 128H540', 'none', {stroke: C.line, 'stroke-width': 3});
+    var back = P(svg, 'M540 178H384', 'none', {stroke: C.line, 'stroke-width': 3, 'stroke-dasharray': '6 8'});
+    var cp2 = P(svg, 'M636 140C700 140 700 170 752 170', 'none', {stroke: C.line, 'stroke-width': 3});
+    building(svg, 24, 196, 152, 134, 'Office');
+    var main = server(svg, 288, 92, 'File server'), spare = server(svg, 288, 318, 'Standby server'), bk = server(svg, 540, 92, 'Backup server', 'on site');
+    cloud(svg, 830, 164, 1.08, 'Cloud backup');
+    var l1 = X(svg, 462, 116, 'scheduled backup', {anchor: 'middle', size: 12, font: 'mono', fill: C.dim});
+    var l2 = X(svg, 700, 214, 'copy in the cloud', {anchor: 'middle', size: 12, font: 'mono', fill: C.dim});
+    var l3 = X(svg, 462, 200, 'restore', {anchor: 'middle', size: 12, font: 'mono', fill: C.cyan});
+    var down = cross(svg, 336, 152);
+    var go1 = stream(svg, use1, 5, 6, C.amber), go2 = stream(svg, use2, 5, 6, C.green);
+    var p1 = papers(svg, cp1, 3, C.cyan), p2 = papers(svg, cp2, 3, C.cyan), p3 = papers(svg, back, 4, C.cyan);
+    var prog = G(svg, 264, 266);
+    R(prog, 0, 0, 144, 8, C.line, 4); var pb = R(prog, 0, 0, 0, 8, C.cyan, 4);
+    var pt = X(prog, 72, -9, '', {size: 12, font: 'mono', fill: C.cyan, anchor: 'middle'});
+    var tick = hud(ui.tl, 'BACKUP & RECOVERY · ILLUSTRATION');
+    var status = pill(ui.tr, 700, 14, 246, 'BACKUPS UP TO DATE', C.green);
+    return function (T) {
+      var failed = T >= S[2] && T < S[4] + 2.6, standby = T >= S[3] && T < S[4] + 2.6, restoring = T >= S[4] && T < S[4] + 2.6, back2 = T >= S[4] + 2.6;
+      main.tone(failed ? C.red : C.green, T); spare.tone(standby ? C.green : C.dim, T); bk.tone(C.green, T);
+      alpha(down, failed && !restoring ? 1 : 0);
+      use1.setAttribute('stroke', failed ? C.red : C.amber); use1.setAttribute('stroke-dasharray', failed ? '14 10' : 'none');
+      use2.setAttribute('stroke', standby ? C.green : '#58595d'); use2.setAttribute('stroke-dasharray', standby ? 'none' : '10 9');
+      go1(T, 0.4, failed ? (standby ? 0 : 1) : 1, failed ? C.red : C.amber, false, failed && !standby ? 0.5 : undefined);
+      go2(T, 0.4, standby ? 1 : 0);
+      var copying = !failed || restoring;
+      p1(T, 0.45, copying && !restoring ? 1 : 0); cp1.setAttribute('stroke', copying && !restoring ? C.cyan : C.line);
+      var sky = T >= S[1] && !failed;
+      p2(T, 0.45, sky ? 1 : 0); cp2.setAttribute('stroke', sky ? C.cyan : C.line);
+      l1.setAttribute('fill', copying && !restoring ? C.cyan : C.dim); l2.setAttribute('fill', sky ? C.cyan : C.dim);
+      p3(T, 0.55, restoring ? 1 : 0); alpha(l3, restoring ? 1 : 0); back.setAttribute('stroke', restoring ? C.cyan : C.line);
+      var k = ease(T, S[4] + 0.2, S[4] + 2.4);
+      alpha(prog, T >= S[4] ? 1 : 0); pb.setAttribute('width', 144 * k); pb.setAttribute('fill', back2 ? C.green : C.cyan);
+      say(pt, back2 ? 'Restored · data checked ✓' : 'Restoring… ' + Math.round(k * 100) + '%'); pt.setAttribute('fill', back2 ? C.green : C.cyan);
+      status.set(back2 ? 'RESTORED · DATA CHECKED' : standby ? 'RUNNING ON STANDBY' : failed ? 'SERVER DOWN' : 'BACKUPS UP TO DATE', back2 || !failed ? C.green : standby ? C.amber : C.red);
+      tick(T);
+    };
+  };
+
+  SCENES.cameras = function (svg, S, D, uid, ui) {
+    grid(svg, [230, 260], [780, 320]);
+    var sw = G(svg, 356, 196);
+    var swb = R(sw, 0, 0, 176, 60, lg([[0, '#343436'], [1, '#222224']]), 8, {stroke: '#58595d', 'stroke-width': 2}), ports = [];
+    for (var i = 0; i < 8; i++) { R(sw, 14 + i * 19, 12, 13, 11, '#111112', 2); ports.push(O(sw, 20.5 + i * 19, 32, 3, C.green)); }
+    X(sw, 88, 52, 'PoE switch', {anchor: 'middle', size: 12.5, weight: 700, font: 'mono'});
+    var lines = [], cams = [112, 200, 288].map(function (y, k) {
+      var path = P(svg, 'M122 ' + (y - 10) + 'C240 ' + (y - 10) + ' 250 ' + (212 + k * 14) + ' 356 ' + (212 + k * 14), 'none', {stroke: C.line, 'stroke-width': 3});
+      lines.push(path);
+      var g = G(svg, 90, y);
+      R(g, -3, -30, 6, 14, '#4a4b4f', 2); R(g, -14, -36, 28, 6, '#4a4b4f', 2);
+      R(g, -26, -20, 56, 24, '#d9dade', 7); O(g, -26, -8, 10, '#1b1b1d', {stroke: '#77787d', 'stroke-width': 2.4}); O(g, -26, -8, 3.5, '#5c6a7a');
+      var led = O(g, 20, -12, 3, C.dim);
+      return {led: led};
+    });
+    X(svg, 252, 92, 'power + data, one cable (PoE)', {anchor: 'middle', size: 12, font: 'mono', fill: C.amber2});
+    X(svg, 88, 346, 'HD IP cameras', {anchor: 'middle', size: 13, font: 'mono', fill: C.dim});
+    var power = lines.map(function (p) { return stream(svg, p, 3, 4.5, C.amber); }), data = lines.map(function (p) { return stream(svg, p, 3, 4.5, C.cyan); });
+    var toNvr = P(svg, 'M532 212C572 212 570 136 600 136', 'none', {stroke: C.line, 'stroke-width': 3});
+    var nvr = G(svg, 600, 86);
+    R(nvr, 6, 8, 176, 100, 'rgba(0,0,0,.34)', 8);
+    R(nvr, 0, 0, 176, 100, lg([[0, '#343436'], [1, '#222224']]), 8, {stroke: '#58595d', 'stroke-width': 2});
+    X(nvr, 16, 28, 'NVR', {size: 15, weight: 700, font: 'disp'});
+    var bays = [0, 1, 2, 3].map(function (k) { R(nvr, 16 + k * 38, 44, 30, 40, '#161618', 4); return R(nvr, 16 + k * 38, 84, 30, 0, C.cyan, 3); });
+    var rec = X(nvr, 160, 28, '● REC', {anchor: 'end', size: 11.5, font: 'mono', fill: C.red});
+    var recT = X(svg, 688, 212, 'recording · all cameras', {anchor: 'middle', size: 12, font: 'mono', fill: C.dim});
+    var tn = stream(svg, toNvr, 4, 4.5, C.cyan);
+    /* a door with a card reader and an electric lock, wired to an access controller */
+    var door = G(svg, 34, 384);
+    R(door, 0, 0, 60, 108, '#2c2c2e', 4, {stroke: '#6a6b70', 'stroke-width': 2});
+    var leaf = R(door, 4, 4, 52, 100, '#3a3a3d', 3);
+    O(door, 46, 56, 3.5, '#9a9ba0');
+    var reader = G(svg, 104, 420); R(reader, 0, 0, 18, 30, '#1b1b1d', 4, {stroke: '#77787d', 'stroke-width': 1.6}); var rl = O(reader, 9, 8, 3, C.red);
+    var card2 = G(svg, 0, 0); R(card2, -11, -7, 22, 15, C.amber, 3);
+    X(svg, 64, 512, 'Door 1', {anchor: 'middle', size: 12.5, font: 'mono', fill: C.dim});
+    var ctl = P(svg, 'M122 436H300', 'none', {stroke: C.line, 'stroke-width': 3});
+    var acc = G(svg, 300, 412), aw = Math.max(132, wide(tr('Access controller'), 12, 'mono', 700) + 26);
+    R(acc, 0, 0, aw, 48, '#262628', 8, {stroke: '#58595d', 'stroke-width': 1.6});
+    X(acc, aw / 2, 29, 'Access controller', {anchor: 'middle', size: 12, weight: 700, font: 'mono'});
+    var up = P(svg, 'M366 412V256', 'none', {stroke: C.line, 'stroke-width': 3});
+    var evt = pill(svg, 300, 356, 200, 'Door 1 · card · 08:02 · logged', C.green);
+    /* one view of everything, on site or remote */
+    var toView = P(svg, 'M532 240C600 240 606 300 636 300', 'none', {stroke: C.line, 'stroke-width': 3});
+    var view = panel(svg, 636, 244, 300, 268, C.line);
+    heading(view, 'FACILITY VIEW · LIVE');
+    ['floor-1', 'lot', 'floor-3', 'car-side'].forEach(function (n, k) {
+      var x = 18 + (k % 2) * 136, y = 42 + (k >> 1) * 84;
+      picture3d(view, n, x, y, 128, 76, {preserveAspectRatio: 'xMidYMid slice'});
+      R(view, x, y, 128, 76, 'none', 4, {stroke: C.line, 'stroke-width': 1.4});
+      X(view, x + 6, y + 14, 'CAM 0' + (k + 1), {size: 10, font: 'mono', fill: C.white});
+    });
+    var row = X(view, 18, 236, 'Door 1 · entry logged · 08:02', {size: 12.5, font: 'mono', fill: C.green});
+    X(view, 18, 256, 'on site or remote', {size: 11.5, fill: C.dim});
+    var tick = hud(ui.tl, 'SECURITY NETWORK · ILLUSTRATION');
+    var status = pill(ui.tr, 700, 14, 246, 'CAMERAS ONLINE', C.green);
+    return function (T) {
+      var on = ease(T, 0.2, 0.8);
+      cams.forEach(function (c, k) { c.led.setAttribute('fill', T >= 0.5 + k * 0.3 ? C.green : C.dim); });
+      lines.forEach(function (p) { p.setAttribute('stroke', T >= 0.4 ? '#7a5a2c' : C.line); });
+      power.forEach(function (d) { d(T, 0.35, on); }); data.forEach(function (d) { d(T + 0.15, 0.35, on); });
+      ports.forEach(function (o, k) { o.setAttribute('opacity', (T * 2.3 + k * 0.37) % 1 < 0.7 ? 1 : 0.35); });
+      var recOn = T >= S[1];
+      tn(T, 0.4, recOn ? 1 : 0); toNvr.setAttribute('stroke', recOn ? C.cyan : C.line);
+      bays.forEach(function (b, k) { var h = 38 * clamp(0.2 + ease(T, S[1] + k * 0.25, S[1] + 2.4) * (0.55 - k * 0.07)); b.setAttribute('y', 84 - h); b.setAttribute('height', h); });
+      alpha(rec, recOn && T % 1 < 0.65 ? 1 : recOn ? 0.35 : 0); recT.setAttribute('fill', recOn ? C.cyan : C.dim);
+      /* the card is held to the reader, the lock lets go, the entry is logged */
+      var swipe = ease(T, S[2] + 0.2, S[2] + 1.0), open = T >= S[2] + 1.1;
+      alpha(card2, T >= S[2] && T < S[3] + 0.6 ? 1 : 0); place(card2, lerp(160, 113, swipe), lerp(470, 432, swipe));
+      rl.setAttribute('fill', open ? C.green : C.red);
+      leaf.setAttribute('width', open && T < S[3] + 1.2 ? 30 : 52);
+      [ctl, up].forEach(function (p) { p.setAttribute('stroke', T >= S[2] + 1.1 ? C.green : C.line); });
+      evt.show(ease(T, S[2] + 1.3, S[2] + 1.7) * (1 - ease(T, S[3] + 0.4, S[3] + 0.8)));
+      var all = ease(T, S[3], S[3] + 0.5);
+      alpha(view, all); alpha(row, ease(T, S[3] + 0.8, S[3] + 1.2)); toView.setAttribute('stroke', all > 0.5 ? C.green : C.line); alpha(toView, all);
+      status.set(T >= S[3] ? 'ONE VIEW · ON SITE OR REMOTE' : T >= S[2] + 1.3 ? 'DOOR 1 · ENTRY LOGGED' : recOn ? 'RECORDING' : 'CAMERAS ONLINE', C.green);
+      tick(T);
+    };
+  };
+
+  SCENES.scale = function (svg, S, D, uid, ui) {
+    grid(svg, [190, 260], [800, 240]);
+    var toRack = P(svg, 'M330 74C250 74 200 110 170 140', 'none', {stroke: C.amber, 'stroke-width': 3});
+    var toSky = P(svg, 'M630 74C700 74 760 116 790 168', 'none', {stroke: C.amber, 'stroke-width': 3});
+    var toSite = P(svg, 'M486 380V106', 'none', {stroke: C.line, 'stroke-width': 3, 'stroke-dasharray': '9 8'});
+    var con = panel(svg, 330, 44, 300, 62, C.amber);
+    X(con, 150, 38, 'One management console', {anchor: 'middle', size: 14.5, weight: 700, font: 'disp'});
+    /* the company's own rack: two servers and a free slot */
+    var rack = G(svg, 86, 140);
+    R(rack, 8, 10, 168, 252, 'rgba(0,0,0,.34)', 10);
+    R(rack, 0, 0, 168, 252, '#1d1d1f', 10, {stroke: '#58595d', 'stroke-width': 2});
+    function unit(y) {
+      var g = G(rack, 18, y), leds = [];
+      R(g, 0, 0, 132, 56, lg([[0, '#38383a'], [1, '#262628']]), 6, {stroke: '#58595d', 'stroke-width': 1.4});
+      for (var i = 0; i < 3; i++) { L(g, 12, 16 + i * 12, 70, 16 + i * 12, '#46474a', 3); leds.push(O(g, 112, 16 + i * 12, 3.2, C.green)); }
+      return {g: g, leds: leds};
+    }
+    var units = [unit(20), unit(88)];
+    R(rack, 18, 156, 132, 56, 'none', 6, {stroke: '#58595d', 'stroke-width': 1.4, 'stroke-dasharray': '6 6'});
+    var added = unit(156);
+    X(svg, 170, 420, 'On site', {anchor: 'middle', size: 15, weight: 700, font: 'disp'});
+    cloud(svg, 800, 262, 1.55, 'Cloud');
+    var inst = [0, 1, 2, 3, 4].map(function (k) { return R(svg, 730 + k * 29, 214, 22, 22, C.cyan, 5); });
+    /* how busy each side is */
+    function meter(x, y, w) {
+      var g = G(svg, x, y);
+      X(g, 0, -8, 'Load', {size: 11.5, font: 'mono', fill: C.dim});
+      R(g, 0, 0, w, 8, C.line, 4);
+      return {g: g, bar: R(g, 0, 0, 0, 8, C.green, 4), w: w};
+    }
+    var m1 = meter(96, 452, 150), m2 = meter(726, 352, 150);
+    var site = building(svg, 402, 380, 168, 118, 'New warehouse');
+    var same = ['Same network', 'Same accounts', 'Same security rules'].map(function (s, k) { return ticked(svg, 506, 168 + k * 30, s, 13.5); });
+    var tick = hud(ui.tl, 'SERVERS & CLOUD · ILLUSTRATION');
+    var status = pill(ui.tr, 700, 14, 246, 'RUNNING NORMALLY', C.green);
+    return function (T) {
+      var grow = ease(T, S[1], S[1] + 1.2), more = ease(T, S[2], S[2] + 1.4);
+      units.concat([added]).forEach(function (u) { u.leds.forEach(function (o, k) { o.setAttribute('opacity', (T * 1.9 + k * 0.33) % 1 < 0.7 ? 1 : 0.45); }); });
+      place(added.g, lerp(-220, 18, more), 156); alpha(added.g, T >= S[2] ? 1 : 0);
+      inst.forEach(function (r, k) { alpha(r, k < 3 ? 1 : ease(T, S[2] + 0.5 + (k - 3) * 0.4, S[2] + 0.9 + (k - 3) * 0.4)); });
+      var load = 0.45 + 0.4 * grow - 0.32 * more;
+      [m1, m2].forEach(function (m, k) { var v = clamp(load + (k ? -0.05 : 0)); m.bar.setAttribute('width', m.w * v); m.bar.setAttribute('fill', v > 0.75 ? C.amber : C.green); });
+      alpha(site, grow);
+      var joined = ease(T, S[3], S[3] + 0.6);
+      toSite.setAttribute('stroke', joined > 0.5 ? C.green : C.line); toSite.setAttribute('stroke-dasharray', joined > 0.5 ? 'none' : '9 8'); alpha(toSite, grow);
+      same.forEach(function (g, k) { alpha(g, ease(T, S[3] + 0.5 + k * 0.5, S[3] + 0.8 + k * 0.5)); });
+      status.set(T >= S[3] + 0.6 ? 'NEW SITE CONNECTED' : T >= S[2] + 1.4 ? 'CAPACITY ADDED' : T >= S[1] + 0.6 ? 'MORE PEOPLE, MORE LOAD' : 'RUNNING NORMALLY',
+                 T >= S[1] + 0.6 && T < S[2] + 1.4 ? C.amber : C.green);
       tick(T);
     };
   };
@@ -1190,7 +1533,12 @@
   var SHOTS = {
     search: function (S) { return [[0, 480, 270, 1, 480, 270, 1], [S[1] + 1, 505, 268, 1.07, 480, 270, 1], [S[2] + 0.2, 480, 255, 1.1, 480, 270, 1], [S[3], 480, 270, 1.03, 480, 270, 1]]; },
     decision: function (S) { return [[0, 480, 270, 1, 290, 280, 1], [S[1], 480, 266, 1.02, 707, 220, 1.42], [S[2] + 0.7, 482, 262, 1.04, 707, 225, 1.42], [S[3], 480, 270, 1, 707, 313, 1.42]]; },
-    failover: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 215, 1.05, 480, 200, 1.45], [S[2], 480, 290, 1.05, 480, 290, 0.74], [S[3], 505, 320, 1.05, 660, 270, 1.1], [S[4] + 0.8, 480, 270, 1, 480, 270, 0.74]]; }
+    failover: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 215, 1.05, 515, 200, 1.4], [S[2], 480, 290, 1.05, 480, 290, 0.74], [S[3] + 0.8, 480, 270, 1, 480, 270, 0.74]]; },
+    monitor: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 360, 230, 1.08, 322, 260, 1], [S[2], 480, 270, 1, 480, 270, 0.74], [S[3], 560, 240, 1.05, 640, 190, 1.1], [S[4], 360, 320, 1.06, 330, 330, 1]]; },
+    zerotrust: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 240, 1.04, 400, 250, 0.9], [S[4], 600, 330, 1.04, 650, 430, 1]]; },
+    backup: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 560, 200, 1.05, 640, 190, 1], [S[2], 400, 270, 1.05, 380, 270, 1], [S[3], 330, 300, 1.05, 330, 310, 1], [S[4], 480, 270, 1, 480, 270, 0.74]]; },
+    cameras: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 230, 1.03, 560, 200, 1], [S[2], 260, 340, 1.06, 260, 360, 1], [S[3], 600, 320, 1.03, 700, 360, 1]]; },
+    scale: function (S) { return [[0, 480, 270, 1, 480, 270, 0.74], [S[1], 480, 320, 1.04, 480, 300, 0.8], [S[2], 480, 260, 1, 480, 270, 0.74], [S[3], 480, 250, 1.04, 480, 250, 1]]; }
   };
   /* where the camera is at time T; it eases into each new shot */
   function shotAt(list, T, narrow) {

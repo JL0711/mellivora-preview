@@ -10,7 +10,7 @@
     operations: { name: 'Wolvy', page: 'wolvy.html', label: L('Operations (Wolvy)', '运营（Wolvy）', 'Operaciones (Wolvy)'),
       overview: L('Wolvy covers process automation, KPI dashboards, decision support, inventory tracking, stacking safety, EHS and consulting.', 'Wolvy 做流程自动化、运营看板、决策支持、库存追踪、堆放安全、安全生产和方案咨询。', 'Wolvy abarca automatización de procesos, tableros de KPI, apoyo a decisiones, rastreo de inventario, seguridad de estibas, EHS y consultoría.') },
     it: { name: 'IT Infrastructure', page: 'it-infrastructure.html', label: L('IT Infrastructure', 'IT Infrastructure', 'IT Infrastructure'),
-      overview: L('We plan LANs, 10G fiber, CAT6 and Wi-Fi, MDF / IDF rooms, edge gateways and firewalls, cross-border links, high availability and day-to-day IT support.', '我们规划局域网、万兆光纤、CAT6 和 Wi-Fi、MDF / IDF 机房、边缘网关和防火墙、跨境连接、高可用，并提供日常 IT 支持。', 'Planeamos redes LAN, fibra 10G, CAT6 y Wi-Fi, cuartos MDF / IDF, gateways de borde y firewalls, enlaces transfronterizos, alta disponibilidad y soporte de TI diario.') },
+      overview: L('We plan LANs, 10G fiber, CAT6 and Wi-Fi, MDF / IDF rooms, edge gateways and firewalls, cross-border links and high availability, and we provide 24/7 monitoring and remote support, cybersecurity, automated backup, camera networks, servers and cloud, and day-to-day IT support.', '我们规划局域网、万兆光纤、CAT6 和 Wi-Fi、MDF / IDF 机房、边缘网关和防火墙、跨境连接和高可用，并提供 7×24 小时监控与远程支持、网络安全、自动备份、监控安防网络、服务器与云，以及日常 IT 支持。', 'Planeamos redes LAN, fibra 10G, CAT6 y Wi-Fi, cuartos MDF / IDF, gateways de borde y firewalls, enlaces transfronterizos y alta disponibilidad, y damos monitoreo 24/7 y soporte remoto, ciberseguridad, respaldo automatizado, redes de cámaras, servidores y nube, y soporte de TI diario.') },
   };
   const INDUSTRY = {
     warehouse: { label: L('Warehousing & Logistics', '仓储物流', 'Almacenaje y logística'), re: /warehous|logistic|3pl|distribution|仓|物流|almac[eé]n|bodega|log[ií]stic|distribuci[oó]n/i },
@@ -22,6 +22,12 @@
     s: L('Under 10,000 sq ft', '1,000 平米以下', 'Menos de 10,000 pies²'), m: L('10,000–50,000 sq ft', '1,000–5,000 平米', '10,000–50,000 pies²'),
     l: L('50,000–150,000 sq ft', '5,000–15,000 平米', '50,000–150,000 pies²'), xl: L('Over 150,000 sq ft', '15,000 平米以上', 'Más de 150,000 pies²'),
   };
+  // the IT services the client listed on 2026-12-11: what people call them
+  const MONITORING = /24\s*\/\s*7|7\s*[x×]\s*24|around the clock|remote(ly)? (it )?(support|fix|troubleshoot)|proactive|(network|server) monitor|health (check|report)|全天候|远程支持|远程运维|远程排障|主动监控|soporte remoto|monitoreo (proactivo|24|de (la )?red|de servidores)/i;
+  const CYBER = /cyber|zero.?trust|\bmfa\b|\b2fa\b|two.?factor|multi.?factor|security audit|access polic|hack|ransomware|phishing|网络安全|零信任|多因素|双因素|安全审计|黑客|勒索|钓鱼|ciberseguridad|confianza cero|multifactor|dos factores|auditor[ií]a de seguridad|hacke/i;
+  const BACKUP = /back.?up|restore|data loss|lost (my |our )?(data|files)|数据备份|备份|恢复数据|数据丢|copia de seguridad|respaldo de (datos|archivos)|restaurar|p[eé]rdida de datos/i;
+  const NVR = /\bnvr\b|\bip cam|poe cam|video recorder|camera (cabling|network|wiring)|录像机|网络摄像头|摄像头(布线|网络)|c[aá]maras? ip|grabador(a)? de video|cableado de c[aá]maras/i;
+  const CLOUD = /cloud|hybrid|on.?prem|\bscal(e|able|ability|ing)\b|more servers|server capacity|云|扩容|nube|escalab|servidores locales|m[aá]s servidores/i;
   const NEEDS = {
     security: { robot: [L('Security robots', '安防机器人', 'Robots de seguridad'), /robot|patrol|机器人|巡逻|rond[ií]n|patrulla/i], thermal: [L('Thermal alerts', '热成像预警', 'Alertas térmicas'), /thermal|\bheat\b|temperature|\bfire(?!wall)|热成像|温度|火灾|火警|火情|t[eé]rmic|temperatura|incendio/i],
       voice: [L('Voice warnings', '语音警示', 'Avisos de voz'), /voice|speaker|warning|喇叭|语音|广播|\bvoz\b|altavoz|bocina/i], alarms: [L('Alarm sensors', '报警传感器', 'Sensores de alarma'), /alarm|sensor|panic|报警|传感|alarma|p[aá]nico/i] },
@@ -30,13 +36,28 @@
       permissions: [L('Staff & permissions', '员工与权限', 'Empleados y permisos'), /permission|employee|role|权限|员工管理|permisos|gesti[oó]n de empleados/i], automation: [L('Automation & robotics', '自动化与机器人', 'Automatización y robótica'), /automat|robot|自动化|机器人|automatiz|rob[oó]tic/i] },
     it: { cabling: [L('Cabling', '布线', 'Cableado'), /cabl|cat ?6|fiber|布线|光纤|网线|fibra/i], wifi: [L('Wi-Fi', '无线网络', 'Wi-Fi'), /wi-?fi|wireless|无线|inal[aá]mbric/i], rooms: [L('MDF / IDF room', 'MDF / IDF 机房', 'Cuarto MDF / IDF'), /mdf|idf|server room|机房|机柜|(cuarto|sala) de servidores/i],
       firewall: [L('Firewall & gateway', '防火墙与网关', 'Firewall y gateway'), /firewall|gateway|防火墙|网关|cortafuegos/i], crossborder: [L('Cross-border link', '跨境连接', 'Enlace transfronterizo'), /cross.?border|overseas|china|跨境|海外|回传|transfronteriz|extranjero/i],
-      support: [L('Day-to-day IT support', '日常 IT 支持', 'Soporte de TI diario'), /support|helpdesk|help desk|运维|支持|soporte|mesa de ayuda/i] },
+      support: [L('Day-to-day IT support', '日常 IT 支持', 'Soporte de TI diario'), /support|helpdesk|help desk|运维|支持|soporte|mesa de ayuda/i],
+      // the services the client listed on 2026-12-11
+      monitoring: [L('24/7 monitoring', '7×24 小时监控', 'Monitoreo 24/7'), MONITORING], cyber: [L('Cybersecurity', '网络安全', 'Ciberseguridad'), CYBER],
+      backup: [L('Backup & recovery', '备份与恢复', 'Respaldo y recuperación'), BACKUP], nvr: [L('Camera network & NVR', '摄像头网络与 NVR', 'Red de cámaras y NVR'), NVR],
+      cloud: [L('Servers & cloud', '服务器与云', 'Servidores y nube'), CLOUD] },
   };
   // Specific subjects come first: the first pattern that matches wins.
   const topic = (re, line, link, en, zhText, esText) => ({ re, line, link, text: L(en, zhText, esText) });
   const TOPICS = [
-    topic(/fail.?over|disaster|recovery|back.?up|high.?availab|redundan|outage|容灾|备份|高可用|断网|respaldo|recuperaci[oó]n|desastre|alta disponibilidad|ca[ií]da de (la )?red/i, 'it', 'it-infrastructure.html#scene-failover',
-      'High-availability architecture and disaster recovery: standby paths for critical links, copies of important data and a plan for getting back to work. The animation shows a link failing over.', '高可用架构和容灾：关键链路有备用路径，重要数据另存一份，并有恢复计划。页面上的动画演示了链路切换。', 'Alta disponibilidad y recuperación ante desastres: rutas de reserva para enlaces críticos, copias de los datos importantes y un plan para volver al trabajo. La animación muestra cómo se cambia de enlace.'),
+    // the IT services the client listed on 2026-12-11: each answer points at its animation
+    topic(MONITORING, 'it', 'it-infrastructure.html#scene-monitor',
+      'Around the clock, we track the health of the network, servers and computers. When something starts to go wrong, an engineer is alerted and fixes it remotely, often before anyone notices.', '我们 7×24 小时掌握网络、服务器和电脑的运行状态。一出现故障苗头，工程师就会收到提醒并远程处理，很多时候大家还没察觉就解决了。', 'Vigilamos día y noche el estado de la red, los servidores y las computadoras. Cuando algo empieza a fallar, un ingeniero recibe la alerta y lo resuelve a distancia, muchas veces antes de que alguien lo note.'),
+    topic(CYBER, 'it', 'it-infrastructure.html#scene-zerotrust',
+      'Multi-layered firewalls, zero-trust access (no device or account is trusted by default), multi-factor authentication and regular security audits.', '多层防火墙、零信任访问（默认不信任任何设备和账号）、多因素认证和定期安全审计。', 'Firewalls en varias capas, acceso de confianza cero (ningún equipo ni cuenta es de confianza por defecto), autenticación multifactor y auditorías de seguridad periódicas.'),
+    topic(BACKUP, 'it', 'it-infrastructure.html#scene-backup',
+      'Important data is backed up automatically, on site and in the cloud. If a server fails, a standby takes over and the data is restored from the latest copy.', '重要数据自动备份，本地一份、云端一份。服务器一旦故障，备用服务器接管，再用最新的备份恢复数据。', 'Los datos importantes se respaldan solos, en el sitio y en la nube. Si falla un servidor, uno de reserva toma el relevo y los datos se restauran desde la copia más reciente.'),
+    topic(NVR, 'it', 'it-infrastructure.html#scene-cameras',
+      'We put HD IP cameras, NVR recorders and door access on one well-planned network, with power and data over a single cable (PoE).', '我们把高清网络摄像头、NVR 录像机和门禁接入同一张规划好的网络，一根网线同时供电和传数据（PoE）。', 'Ponemos cámaras IP HD, grabadores NVR y control de puertas en una sola red bien planeada, con energía y datos por un solo cable (PoE).'),
+    topic(CLOUD, 'it', 'it-infrastructure.html#scene-scale',
+      'We manage on-premise servers and the cloud together, so capacity can be added as the business grows, without starting over.', '我们把本地服务器和云端统一管理，业务增长时直接扩容，不用推倒重来。', 'Administramos juntos los servidores locales y la nube, para sumar capacidad cuando el negocio crece, sin empezar de cero.'),
+    topic(/fail.?over|disaster|recovery|back.?up|high.?availab|redundan|outage|internet (goes |went |is )?(down|out)|\bisps?\b|(two|second|backup) (internet )?providers?|双线|双运营商|sin internet|se cay[oó] (el )?internet|dos proveedores|容灾|备份|高可用|断网|respaldo|recuperaci[oó]n|desastre|alta disponibilidad|ca[ií]da de (la )?red/i, 'it', 'it-infrastructure.html#scene-failover',
+      'High-availability architecture and disaster recovery: two internet providers with automatic failover, structured cabling, copies of important data and a plan for getting back to work. The animation shows a line failing over.', '高可用架构和容灾：双运营商线路自动切换、综合布线，重要数据另存一份，并有恢复计划。页面上的动画演示了线路切换。', 'Alta disponibilidad y recuperación ante desastres: dos proveedores de internet con conmutación automática, cableado estructurado, copias de los datos importantes y un plan para volver al trabajo. La animación muestra cómo se cambia de línea.'),
     topic(/firewall|gateway|防火墙|网关|cortafuegos/i, 'it', 'it-infrastructure.html#edge-security',
       'Smart edge gateways and next-generation firewalls protect the connection between your site and the outside.', '智能边缘网关和下一代防火墙，守住现场和外网之间的连接。', 'Gateways de borde inteligentes y firewalls de nueva generación protegen la conexión entre su sitio y el exterior.'),
     topic(/cross.?border|overseas|跨境|海外|回传|transfronteriz|extranjero|retorno de datos/i, 'it', 'it-infrastructure.html#cross-border',
